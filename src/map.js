@@ -36,6 +36,13 @@ function chart(){
   if(x!==ax||z!==az){g.beginPath();g.moveTo(ax,az);g.lineTo(x,z);g.strokeStyle="#6d6656";g.lineWidth=1.4;g.stroke();}
   pins.push({id,x,z});
   g.beginPath();g.arc(x,z,11,0,TAU);g.fillStyle=["#86563b","#5b6e4e","#685477","#536e75","#9b7942"][i];g.fill();g.strokeStyle="#fff2cc";g.lineWidth=1.7;g.stroke();g.fillStyle="#fff4d7";g.fillText(String(i+1),x,z+5.2);});
+ for(const site of reedDocks()){
+  const root=site.at(site.start),end=site.at(site.end),x=px(end.x),z=pz(end.z);
+  g.strokeStyle="#644934";g.lineWidth=4;g.beginPath();g.moveTo(px(root.x),pz(root.z));g.lineTo(x,z);g.stroke();
+  g.fillStyle="#74492f";g.beginPath();g.arc(x,z,9,0,TAU);g.fill();g.strokeStyle="#fff0d4";g.lineWidth=1.5;g.stroke();
+  g.fillStyle="#fff5dc";g.fillText("ABCD"[site.i],x,z+5);
+  pins.push({id:site.id,x,z});
+ }
  const tip=markedReport();if(tip){g.beginPath();g.arc(px(tip.x),pz(tip.z),6.5,0,TAU);g.strokeStyle="#ad5226";g.lineWidth=3;g.stroke();}
  g.beginPath();g.arc(px(me.x),pz(me.z),4.7,0,TAU);g.fillStyle="#b03b32";g.fill();g.strokeStyle="#fff3d5";g.lineWidth=1.8;g.stroke();
  g.fillStyle="#3b5147";g.textAlign="left";g.font="bold 17px Georgia";g.fillText("N ↑",14,26);

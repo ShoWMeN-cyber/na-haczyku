@@ -84,10 +84,10 @@ function addCountryside(m){
  for(const p of props){
   const {x,z,type,size:s}=p;m.at(x,landY(x,z)-.05,z,p.angle);
   if(type==="orchard"){m.pole([0,0,0],[.1,1.85*s,0],.17*s,.11*s,0x725a44);for(let j=0;j<3;j++){const a=j*2.1;m.oval(Math.cos(a)*.7*s,(2.05+j*.18)*s,Math.sin(a)*.7*s,1.20*s,1.03*s,1.17*s,j%2?0x788a4a:0x677e44,6);}}
-  else if(type==="hay"){m.pole([-.73*s,.83*s,0],[.73*s,.83*s,0],.82*s,.82*s,0xb69a59,10);for(const k of [-.42,.42])m.pole([k*s,.83*s,0],[(k+.036)*s,.83*s,0],.831*s,.831*s,0x948153,10);}
-  else if(type==="scree")m.oval(0,.32*s,0,1.66*s,.91*s,1.28*s,0x91938b,7);
+  else if(type==="hay"){m.material=31;m.pole([-.73*s,.83*s,0],[.73*s,.83*s,0],.82*s,.82*s,0xb69a59,10);for(const k of [-.42,.42])m.pole([k*s,.83*s,0],[(k+.036)*s,.83*s,0],.831*s,.831*s,0x948153,12);m.material=1;}
+  else if(type==="scree"){const old=m.material;m.material=26;m.oval(0,.32*s,0,1.66*s,.91*s,1.28*s,0x91938b,10);m.material=old;}
   else if(type==="marsh"||type==="meadow"){for(let j=0;j<18;j++){let a=j*2.4,dx=Math.cos(a)*j*.09,dz=Math.sin(a)*j*.09;m.tri([dx-.065,0,dz],[dx+.08,0,dz],[dx+.22,s*(.53+j%6*.12),dz+.18],j%2?0x8c9357:0x79834e);}}
-  else if(type==="pasture"){for(const dx of [-1.8,0,1.8])m.pole([dx,-.35,0],[dx,1.12,0],.08,.065,0x806c51);for(const h of [.42,.84])m.pole([-1.85,h,0],[1.85,h,0],.046,.046,0x9c8968);}
+  else if(type==="pasture"){m.material=3;for(const dx of [-1.8,0,1.8])m.pole([dx,-.35,0],[dx,1.12,0],.08,.065,0x806c51);for(const h of [.42,.84])m.pole([-1.85,h,0],[1.85,h,0],.046,.046,0x9c8968);m.material=1;}
  }
  for(let i=0;i<192;i+=8){
   const p=trail[i],q=trail[i+1],len=Math.hypot(q.x-p.x,q.z-p.z)||1,x=p.x+(q.z-p.z)*1.55/len,z=p.z-(q.x-p.x)*1.55/len;

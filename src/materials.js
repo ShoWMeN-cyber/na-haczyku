@@ -89,6 +89,49 @@ vec3 hairSheen(vec3 n,vec3 v,vec3 key,vec3 base){
  return (base+vec3(.095,.071,.047))*(.183*rim+.153*sheen);
 }
 vec3 skinDetail(vec3 tint){
+ // Player hands use continuous UVs over both sides of each finger.
+ if(roots.y>3.5){
+  float region=floor(roots.y*.5);
+  float t=clamp(roots.y-region*(512./255.),0.,1.);
+  float u=roots.x;
+  vec2 p=vec2(u,t);
+  float micro=texture2D(faces,(vec2(.31,1.099)+p*vec2(.38,.078))/vec2(6.,5.),-.8).g-.65;
+  float blotch=.22*sin(14.*u+9.*t)*sin(20.*t-5.*u);
+  tint*=1.+.52*micro+.13*blotch;
+  if(region<2.5){
+   float tendon=u-.47-.104*sin(4.4*t)-.022*sin(15.*t);
+   float branch=tendon+.26*(t-.35);
+   float vein=min(abs(tendon),abs(branch)+.008);
+   tint+=vec3(-.052,-.007,.007)*exp(-vein*49.)*sin(t*3.14);
+   float fold=abs(t-.124-.023*sin(5.*u));
+   tint*=1.-.046*exp(-abs(fold-.018)*135.);
+  }else{
+   float thumb=step(3.5,region);
+   float side=abs(2.*u-1.);
+   float arc=.019*cos(6.28*u)+.003*micro;
+   float joint=min(abs(t-.43+arc)+thumb,abs(t-mix(.713,.616,thumb)+.74*arc));
+   float wrinkle=min(joint,abs(joint-.032)+.004);
+   float edge=smoothstep(.18,.8,side);
+   tint*=1.-vec3(.125,.18,.165)*exp(-wrinkle*149.)*edge;
+   tint+=vec3(.024,-.016,-.009)*exp(-12.*joint);
+   tint+=vec3(.019,-.013,-.009)*smoothstep(.76,.94,t);
+   // Nail follows the curved distal phalanx with a narrow cuticle and a free edge.
+   if(thumb>.5 && t<.51){
+    float vein=u-.72-.11*sin(t*9.)-.015*sin(t*44.);
+    float fork=vein-.48*(t-.24);
+    tint+=vec3(-.052,-.008,.009)*exp(-43.*min(abs(vein),.014+abs(fork)))*(1.-smoothstep(.26,.51,t));
+   }
+   float base=mix(.781,.684,thumb);
+   vec2 nail=vec2((1.-u)*7.5,(t-base)/(.948-base)*2.-1.);
+   float d=pow(max(0.,nail.x),1.25)+pow(min(3.,abs(nail.y)),3.4);
+   float edgeLight=smoothstep(.65,.86,nail.y);
+   vec3 plate=mix(tint,vec3(.933,.728,.66),.68)+.078*edgeLight;
+   plate+=.04*exp(-30.*abs(nail.y+.6));
+   tint=mix(tint,plate,1.-smoothstep(.73,1.14,d));
+   tint*=1.-.136*exp(-abs(d-1.11)*4.5)*(1.-edgeLight);
+  }
+  return tint;
+ }
  bool digit=roots.y>1.5;
  float t=digit?roots.y-512./255.:roots.y;
  float u=roots.x;

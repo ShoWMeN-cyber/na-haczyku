@@ -104,7 +104,7 @@ function innVisitors(t){
   const outfit=residents[((i===0?4:3)+life.lake)%residents.length];
   const sample=step=>{
   const key="inn/"+life.lake+"/"+i+"/"+outfit.coat+"/"+step;
-  if(!poseCache.has(key)){const body=new Geometry();body.faceId=innFaces[life.lake][i];seatedGuest(body,outfit,style,step/6);body.data=new Float32Array(body.data);poseCache.set(key,body);}
+  if(!poseCache.has(key)){const body=new Geometry();body.faceId=innFaces[life.lake][i];body.angler=true;seatedGuest(body,outfit,style,step/6);body.data=new Float32Array(body.data);poseCache.set(key,body);}
   return poseCache.get(key);
   };
   m.between(sample(Math.floor(motion)),sample(Math.ceil(motion)),motion%1,p.x,0,p.z,p.a);

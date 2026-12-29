@@ -159,6 +159,143 @@ for(let region=0;region<3;region++){
 assert.equal(new Set(innFaces.flat()).size,6);
 assert.equal(new Set([0,...innFaces.flat(),...Array.from({length:72},(_,i)=>residentFace(i%24,Math.floor(i/24)))]).size,30);
 console.log("PASS: 30 identities, no face duplicates within each lake, 6 distinct inn companions, walking, transitions and dancing.");
+{
+ restoreAdventure(newLife());resumeGame();goPlace("pier");cv.clientWidth=390;cv.clientHeight=844;
+ const primary=()=>onPrimaryDown({button:0});
+ for(const method of ["float","bottom","spin"]){
+  life.summer.method=method;primary();assert.equal(phase,"throw");
+  cast.snag=false;cast.fish=spawnCatch("ploc");cast.bite=1.5;
+  for(let i=0;i<32;i++)fishing(.02);
+  assert.equal(phase,"wait");assert.equal(!$("floatView").hidden,method==="float");
+  if(method==="float"){
+   const mesh=makeScene(.71);
+   assert.ok(mesh.floatRange[0]>0&&mesh.floatRange[1]>100&&mesh.floatRange[0]+mesh.floatRange[1]<=mesh.data.length/9);
+   const before=zoomFloat;toggleFloatZoom();assert.notEqual(before,zoomFloat);
+   openBook("guide");assert.ok($("floatView").hidden);closeBook();assert.ok(!$("floatView").hidden);
+  }
+  if(method==="spin"){assert.ok(held);advanceCrank(.1);release();const start=cast.age;fishing(.04);assert.equal(cast.age,start);primary();}
+  for(let i=0;i<60&&phase==="wait";i++)fishing(.02);
+  assert.equal(phase,"bite");assert.ok(!held);assert.equal(!$("floatView").hidden,method==="float");
+  const angle=crankRotation;advanceCrank(.035);assert.equal(angle,crankRotation);primary();
+  assert.ok(held&&$("floatView").hidden);advanceCrank(.035);assert.notEqual(angle,crankRotation);
+  release();assert.ok(!held);resetCast();
+ }
+ life.owned.push("net");life.summer.method="bottom";primary();cast.snag=false;
+ cast.fish=spawnCatch("ploc");phase="fight";cast.progress=.84;updateHUD();
+ assert.ok(!cast.netted&&!$("specialAction").hidden);handle("net");fishing(.1);handle("net");
+ assert.equal(cast.netAge,.1);assert.ok($("cast").hidden&&!held);resetCast();
+ for(let i=0;i<3;i++){
+  setupLake(i);goPlace("camp");assert.equal(findPlace(),"camp");closeBook();
+  const p=houndSite();assert.ok(walkHeight(p.x,p.z)!==null);
+  for(const time of [0,.45,2.4]){const mesh=new Geometry();drawCampDog(mesh,time);assert.ok(mesh.data.length>10000&&mesh.data.every(Number.isFinite));}
+ }
+ const pose=(pressure,lift)=>{const mesh=new Geometry();fishingHand(mesh,[0,0,0],[0,0,-1],[1,0,0],[0,1,0],0x526132,false,0,pressure,lift);return mesh.data;};
+ // The release bends the finger without extending its bones or entering the cork.
+ for(const load of [0,.5,1]){
+  let size;
+  for(let f=0;f<=10;f++){
+   const {curve}=rodFinger(0,.017,load,f/10);
+   let length=0;
+   for(let j=1;j<=72;j++){
+    const p=curve(j/72);
+    assert.ok(Math.hypot(p[0],p[1])>.024);
+    length+=Math.hypot(...sub(p,curve((j-1)/72)));
+   }
+   if(!f)size=length;
+   assert.ok(Math.abs(size-length)<.001);
+  }
+ }
+ for(const id of ["okon","wegorz","szczupak","karp"]){
+  const model=new Geometry();showFish(model,{id,mass:id==="karp"?12:.82},0x526132,.46,1.27);
+  assert.ok(model.data.every(Number.isFinite));
+ }
+ for(const step of [0,.24,.68,.999,1]){
+  const m=new Geometry();
+  reelHand(m,[.117,-.201,-.62],0x526132,step*TAU,.82,step);
+  assert.ok(m.data.every(Number.isFinite));
+  assert.equal(m.material,0);
+ }
+ console.log("PASS: fixed length rod release, cork clearance, grip approach and four trophy shapes.");
+ const relaxed=pose(0,0),gripped=pose(1,0),thrown=pose(.2,1);
+ assert.ok(thrown.every(Number.isFinite)&&gripped.every(Number.isFinite));
+ assert.ok(relaxed.some((x,i)=>i%9<3&&Math.abs(x-gripped[i])>.003));
+ assert.ok(relaxed.some((x,i)=>i%9<3&&Math.abs(x-thrown[i])>.017));
+ console.log("PASS: live float scope, zoom, bite, line retrieval, holding and releasing through a strike, net lock, finger flexion and hound on every lake.");
+}
+{
+ restoreAdventure(newLife());resumeGame();goPlace("town");closeBook();
+ const vendor=streetCar();
+ for(const angle of [0,.24,1.04,Math.PI,4.27]){
+  const car={...vendor,a:angle};
+  for(const k of [-1,1]){
+   assert.ok(carGap(carPoint(car,k*.6,1.9),car)<0);
+   assert.ok(carGap(carPoint(car,k*1.52,0),car)>.5);
+   Object.assign(me,carPoint(vendor,k*1.36,0));
+   let goal=carPoint(vendor,k*1.05,0);
+   assert.ok(blockedStep(goal.x,goal.z));
+   me.cycling=true;assert.ok(blockedStep(goal.x,goal.z));me.cycling=false;
+  }
+ }
+ Object.assign(me,carPoint(vendor,-1.45,0));
+ life.owned.push("kombi");life.summer.parked={...vendor,lake:life.lake};
+ toggleDrive();assert.ok(me.driving);assert.equal(streetCar(),null);
+ toggleDrive();assert.ok(!me.driving);assert.ok(carGap(me,streetCar())>=.3);
+ save();restoreAdventure(readLife(saveID));assert.ok(carGap(me,streetCar())>=.3);
+ const mesh=new Geometry();parkedEstate(mesh,streetCar());assert.ok(mesh.data.every(Number.isFinite));
+ for(let k=1;k<=940;k++)assert.ok(pedalPhase(k*.025,20)>=pedalPhase((k-1)*.025,20));
+ for(let i=0;i<3;i++){
+  setupLake(i);life.time=11;
+  for(let n=0;n<380;n++){
+   const t=n*.09;
+   streetBodies.length=0;
+   const walkers=residents.map((r,j)=>clearRoute(pedestrianRoute(j,t),"walk"+j,t));
+   const a=walkers[2];
+   if(n%128===0){Object.assign(me,{x:a.x+2,z:a.z+2});const h=new Geometry();walkHound(h,a,t);assert.ok(h.data.every(Number.isFinite));}
+   for(let j=1;j<walkers.length;j++)for(let k=0;k<j;k++)
+    assert.ok(Math.hypot(walkers[j].x-walkers[k].x,walkers[j].z-walkers[k].z)>.695);
+  }
+  goPlace("town");closeBook();avoidance.clear();
+  for(let n=0;n<100;n++){
+   const t=n/25;
+   streetBodies.length=0;
+   const pass=k=>clearRoute({x:v.town.x+2,z:v.town.z+k*(2-t),y:v.town.y,a:k>0?0:Math.PI},"meeting"+k,t);
+   const p=pass(1),q=pass(-1);assert.ok(Math.hypot(p.x-q.x,p.z-q.z)>.7);
+   assert.ok(blockedStep(p.x,p.z));
+  }
+ }
+ console.log("PASS: car clearance, safe exit and reload, walking dog, pedestrian separation, both cycling directions on all lakes.");
+}
+{
+ restoreAdventure(newLife());resumeGame();goPlace("town");
+ const dry=outsideActivity(12,{rain:0,storm:0}),wet=outsideActivity(12,{rain:.8,storm:0}),late=outsideActivity(23,{rain:0,storm:0});
+ for(const type of ["walk","cycle","bank","terrace","boats","square"]){
+  assert.ok(dry[type]>wet[type]&&dry[type]>late[type],type);
+ }
+ assert.equal(stock.kombi[2],2500);
+ openBook("town");life.cash=2499;handle("buyEstate");assert.ok(!life.owned.includes("kombi"));
+ life.cash=2500;handle("buyEstate");assert.ok(life.owned.includes("kombi"));assert.equal(life.cash,0);closeBook();
+ for(let i=0;i<3;i++){
+  setupLake(i);life.time=7.35;
+  const docks=reedDocks();assert.equal(docks.length,4);
+  for(const p of docks){
+   let last=null;
+   for(let d=p.start-.03;d<=p.end;d+=.09){
+    const q=p.at(d),y=walkHeight(q.x,q.z);
+    assert.ok(y!==null&&Number.isFinite(y),"bank "+i+" / "+p.i);
+    if(last!==null)assert.ok(Math.abs(y-last)<.26);last=y;
+   }
+   openBook("map");handle("go|"+p.id);
+   assert.ok(!book.open);assert.ok(reedHit(me.x,me.z));assert.ok(!fishingWater(me.x,me.z,.1));
+   for(const metres of [5,14,18,20]){
+    range=metres;assert.ok(targetPoint().valid,"dock cast "+i+" / "+p.i+" at "+metres);
+   }
+   act();assert.equal(phase,"throw");resetCast();
+   cam+=Math.PI;assert.ok(!targetPoint().valid);
+  }
+  const planks=new Geometry();makeReedDocks(planks);assert.ok(planks.data.every(Number.isFinite));
+ }
+ console.log("PASS: day, rain and night attendance, 2500 zl car, all 12 jetties, shore access and 48 cast paths.");
+}
 `,context);
 vm.runInContext(`
 restoreAdventure(newLife());goPlace("pier");

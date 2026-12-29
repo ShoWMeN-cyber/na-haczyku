@@ -6,6 +6,15 @@ function loft(m,rings,color,sides=12){
   const a=TAU*i/sides;
   return add(r.center,add(mul(r.u,Math.cos(a)),mul(r.v,Math.sin(a))));
  }));
+ // Smooth only the palm surface. Keep the thin nail edges and the
+ // contact points of individual fingertips on their original contours.
+ if(rings[0].palm){
+  for(let pass=0;pass<2;pass++){
+   const smoothed=points.map((ring,j)=>j===0||j===points.length-1?ring:
+    ring.map((p,i)=>p.map((x,k)=>x*.52+.12*(ring[(i+1)%sides][k]+ring[(i+sides-1)%sides][k]+points[j-1][i][k]+points[j+1][i][k]))));
+   for(let j=1;j<points.length-1;j++)points[j]=smoothed[j];
+  }
+ }
  // Shallow folds gather at the waistband, elbow and cuff.
  if(m.material===12&&!m.distant)points.forEach((row,j)=>{
   const t=j/(points.length-1);
@@ -19,7 +28,7 @@ function loft(m,rings,color,sides=12){
   const around=sub(ring[(i+1)%sides],ring[(i+sides-1)%sides]);
   const along=sub(points[Math.min(j+1,rings.length-1)][i],points[Math.max(0,j-1)][i]);
   let normal=norm(cross(around,along));
-  if(dot(normal,sub(p,rings[j].center))<0)normal=mul(normal,-1);
+  if((rings[j].direction??dot(normal,sub(p,rings[j].center)))<0)normal=mul(normal,-1);
   const rgb=mul(base,rings[j].shade??1);rgb[0]+=2*m.material;
   if(m.digit){
    const edge=Math.abs(Math.cos(TAU*i/sides));
@@ -31,10 +40,16 @@ function loft(m,rings,color,sides=12){
   // Store local skin coordinates alongside the tint. Mesh space keeps
   // pores and joint creases attached to the skin during animation.
   if(m.material===5&&!m.distant){
-   const u=.5-.5*Math.cos(TAU*i/sides);
+   const a=TAU*i/sides,part=rings[j].handPart||0;
+   const u=part>1?.5+.5*Math.sin(a):.5-.5*Math.cos(a);
+   if(part){
+    const dark=(rings[j].occlusion?.[i]??1);
+    rgb[0]=10+(rgb[0]-10)*dark;
+    rgb[1]*=dark;rgb[2]*=dark;
+   }
    const v=rings[j].phalange??j/(rings.length-1);
    rgb[1]+=2*(1+Math.round(255*u));
-   rgb[2]+=2*((m.digit?512:0)+Math.round(255*sat(v)));
+   rgb[2]+=2*((part?(1+part)*512:m.digit?512:0)+Math.round(255*sat(v)));
   }
   if(m.cupWall){
    const a=TAU*i/sides;
@@ -62,6 +77,10 @@ function loft(m,rings,color,sides=12){
    const v=m.isSleeve?.16+.706*j/(rings.length-1):sat((waist+.492-p[1])/.55,.024,.978);
    rgb[0]=24+(slot%3+u)/3;rgb[1]=(Math.floor(slot/3)+v)/2;
    rgb[2]=(rings[j].shade??1)*1.12*(sleeve?.95:1);
+  }
+  if(m.material===28||m.material===38||m.material===39){
+   rgb[1]+=2*Math.round((6+p[0]+p[2]*.73)*512);
+   rgb[2]+=2*Math.round((6+p[1]+p[2]*.31-p[0]*.16)*512);
   }
   if(m.material===9){
    rgb[0]=18+.49+(p[0]+p[2]*.38)*1.01;
@@ -273,143 +292,293 @@ function residentGrip(m,center,axis,knuckles,wrist,skin,radius){
   [local(.041,-.021,-radius+.001),.008],[local(.042,-.025,-radius+.006),.001]],skin,m.distant?5:10,axis);
  m.material=old;
 }
-// The hand frame is attached to the shaft, not the camera. The outer
-// sleeve and wrist use the same tangent all the way through the cuff.
+// Foreground models, in metres in the coordinate system of the held object.
+const handTone=0xca9477;
 function playerSleeve(m,forearm,wrist,coat,across){
  const along=t=>mixPoint(forearm,wrist,t);
+ const axis=norm(sub(wrist,forearm)),u=norm(cross(axis,across)),v=cross(u,axis);
+ const p=(t,a,r,d)=>add(along(t),add(mul(u,r*Math.cos(a)),mul(v,d*Math.sin(a))));
  m.material=6;
- const rings=[[0,.072,.062,.95],[.34,.067,.058,.97],[.48,.062,.054,.92],
-  [.55,.064,.057,1.04],[.61,.062,.054,.96],[.69,.056,.053,.88],
-  [.74,.058,.051,1],[.81,.051,.046,.95],[.85,.052,.045,.84],
-  [.88,.047,.041,.72],[.9,.042,.037,.83],[.98,.042,.036,.89],
-  [1,.041,.035,.78],[1.003,.033,.026,.55]];
- curvedLimb(m,rings.map(([t,r,s,b])=>[along(t),r,s,b]),coat,20,across);
- curvedLimb(m,[[along(.912),.043,.038],[along(.924),.043,.038]],0x30372e,18,across);
+ const rings=[[0,.073,.065,.96],[.35,.067,.058,.98],[.5,.063,.053,.94],
+  [.56,.065,.057,1.04],[.61,.062,.054,.98],[.68,.056,.052,.85],
+  [.71,.058,.051,1],[.79,.051,.046,.95],[.81,.053,.048,.81],
+  [.83,.055,.049,1],[.86,.053,.046,.97],[.878,.044,.038,.66],
+  [.889,.044,.038,.79],[.903,.045,.039,.92],[.947,.044,.038,.98],
+  [.975,.043,.037,.92],[.99,.044,.038,.99],[1,.043,.037,.84],
+  [1.003,.036,.03,.62],[.99,.025,.02,.43]];
+ const n=32;
+ loft(m,rings.map(([t,r,d,shade])=>({center:along(t),shade,
+  outline:Array.from({length:n},(_,i)=>{
+   const a=TAU*i/n;
+   const f=t<.88?.003*Math.sin(5*a+11*t)+.002*Math.cos(3*a-t*15):0;
+   return p(t+(t<.88?.016*Math.cos(2*a+t*7):0),a,r+f,d+f);
+  })
+ })),coat,n);
+ // Bound edge and two rows of stitching around the cuff.
+ for(const [t,h,r,d,color] of [[.898,.017,.0456,.0396,0x30372e],[.925,.003,.0454,.0394,0x949174],[.971,.003,.0439,.0379,0x949174]]){
+  curvedLimb(m,[[along(t),r,d],[along(t+h),r,d]],color,n,v);
+ }
  m.material=5;
 }
-// Separate pinch pose for the small spinning-reel knob. The thumb and
-// index finger meet across the knob and the three free fingers curl inwards.
-function reelHand(m,center,coat,theta){
- const old=m.material,skin=0xc99073;
- const roll=.18*Math.sin(theta)+.19,c=Math.cos(roll),s=Math.sin(roll);
- const point=(x,y,z)=>add(center,[x,c*y-s*z,s*y+c*z]);
- const up=[0,c,s],depth=[0,-s,c];
- const wrist=point(-.119,-.017,.082);
- playerSleeve(m,[-.34,-.458,-.27],wrist,coat,[0,1,0]);
- const rows=[[-.135,-.026,.099,.022,.03,.69],[-.117,-.016,.082,.022,.031,.87],
-  [-.099,-.009,.068,.023,.034,.966],[-.083,-.006,.055,.024,.038,1],
-  [-.065,-.006,.044,.02,.041,1],[-.054,-.008,.036,.018,.042,.982],
-  [-.042,-.01,.026,.014,.039,.965],[-.036,-.011,.023,.011,.036,.94],
-  [-.026,-.012,.02,.004,.025,.78]];
- curvedLimb(m,rows.map(([x,y,z,r,d,b])=>[point(x,y,z),r,d,b]),skin,20,up);
- for(let i=0;i<4;i++){
-  const h=[.0132,-.0063,-.0248,-.0412][i],r=[.0103,.0101,.0093,.0082][i];
-  const arc=t=>lerp(.01,[2.95,3.24,3.56,3.66][i],t);
-  const reach=[.036,.033,.026,.021][i],x0=[-.01,-.014,-.027,-.036][i];
-  const path=t=>{
-   const bend=Math.sin(arc(t)),web=1-easeWalk((t+.18)/.56);
-   const rollIn=easeWalk((t-.35)/.48)*i*.002;
-   const joint=.0035*Math.exp(-(((t-.43)/.125)**2));
-   const rise=.005*easeWalk((t-.05)/.49);
-   const curl=.008*Math.max(0,i-1)*Math.sin(3.14*t);
-   return point(x0+reach*bend-(.033-.005*i)*web-rollIn+joint-.38*curl,
-    h+.002*web-.006*bend+.0015*Math.sin(5*t+i)+rollIn+rise*(i*.31-.69)+curl*.33,
-    .004+.027*Math.cos(arc(t))+.005*web+.002*Math.sin(i+4*t)+.002*i-curl);
-  };
-  const out=t=>add([Math.sin(arc(t)),0,0],mul(depth,Math.cos(arc(t))));
-  fingerMesh(m,skin,path,up,out,r);
+// Phalanges use a common profile. The dorsal surface carries the nail UV,
+// while the flesh of the opposite face flattens under pressure.
+function playerDigit(m,path,out,r,pressure=0,thumb=false){
+ const cuts=[[-.125,.76,.80],[-.04,1.01,.92],[0,1.062,.98],[.09,1.025,1],[.22,.96,1],
+ [.34,.957,1],[.387,.986,1],[.426,1.016,.972],[.455,1.003,.996],[.5,.965,1],
+ [.585,.906,1],[.616,.901,.975],[.65,.90,.994],[.69,.921,1],[.716,.924,.974],[.753,.885,1],
+ [.786,.877,1],[.81,.88,1],[.851,.88,1],[.89,.858,1],[.918,.827,1],[.947,.746,.999],
+ [.969,.619,.985],[.987,.432,.959],[.997,.222,.92],[1,.004,.88]];
+ const n=16;
+ loft(m,cuts.map(([t,w,shade])=>{
+  const center=path(t),axis=norm(sub(path(t+.009),path(t-.009)));
+  const lateral=norm(cross(axis,out(t))),back=cross(lateral,axis);
+  const joint=(thumb?0:Math.exp(-(((t-.43)/.086)**2)))+.63*Math.exp(-(((t-(thumb?.62:.714))/.062)**2));
+  const pad=easeWalk((t-.68)/.17),occlusion=[];
+  const outline=Array.from({length:n},(_,i)=>{
+   const a=TAU*i/n,s=Math.sin(a),c=Math.cos(a);
+   const roll=pad*.05*Math.sin(2*a);
+   const depth=s>0?s*(.938+.082*joint-.10*pad*s*s):s*(1+.14*pad-.139*pressure*s*s);
+   occlusion.push(1-.13*c**6-.17*Math.max(0,-s)**2-.075*joint*c*c);
+   return add(center,add(mul(lateral,r*w*(c+roll)),mul(back,r*w*depth)));
+  });
+  return {center,outline,shade,occlusion,handPart:thumb?3:2,phalange:t};
+ }),handTone,n);
+}
+// Profile along a sequence of joint centres, with finite tangents at each end.
+function handCurve(points){
+ return t=>{
+  const u=t*(points.length-1);
+  if(t<=0)return mixPoint(points[0],points[1],u);
+  if(t>=1)return mixPoint(points[points.length-2],points[points.length-1],1+u-(points.length-1));
+  const i=Math.floor(u),f=u-i;
+  const a=points[i],b=points[i+1],prev=points[i-1]||sub(mul(a,2),b),next=points[i+2]||sub(mul(b,2),a);
+  return a.map((x,j)=>lerp(x,b[j],easeWalk(f))+.5*f*(1-f)*((1-f)*(b[j]-prev[j])-f*(next[j]-x)));
+ };
+}
+// Rotate each rigid segment around its joint. A short transition softens
+// the skin fold without stretching the finger to reach the casting pose.
+function rodFinger(i,radius,load,release){
+ const r=[.0106,.0109,.01005,.00885][i],z=[.032,.0104,-.0108,-.0301][i];
+ const lift=release*[1,.11,.016,0][i],pressure=load*(1-lift);
+ const end=[3.385,3.685,3.845,3.74][i]+(.017-radius)*13+pressure*[.107,.145,.16,.17][i];
+ function closed(t){
+  const a=lerp(.65+i*.039,end,t)-.094*Math.sin(TAU*t);
+  const web=1-easeWalk((t+.14)/.44),pad=easeWalk((t-.47)/.48);
+  const joint=.0020*Math.exp(-(((t-.438)/.111)**2))+.0012*Math.exp(-(((t-.716)/.089)**2));
+  const radial=radius+r*(1-.118*t)+joint+.011*web+(.0027-.0033*pressure)*pad;
+  return [radial*Math.cos(a)+.002*web,-radial*Math.sin(a)-.003*web,z+[.006,.002,.001,-.003][i]*t-.0018*pressure*t*i];
  }
- const thumb=[[-.098,.004,.062,.013,.018,.85],[-.085,.015,.048,.018,.021,.96],
-  [-.068,.022,.035,.017,.019,1],[-.053,.028,.024,.015,.016,1],
-  [-.034,.031,.016,.013,.014,1],[-.025,.032,.012,.012,.013,.93],
-  [-.018,.031,.01,.012,.013,1],[-.006,.031,.005,.011,.012,1],
-  [.003,.03,.001,.009,.01,.98],[.009,.028,-.002,.006,.007,.94],[.012,.026,-.003,.001,.001,.88]];
- curvedLimb(m,thumb.map(([x,y,z,r,d,b])=>[point(x,y,z),r,d,b]),skin,16,up);
- nailBed(m,point(-.016,.042,.015),point(.005,.038,.005),norm(add(up,mul(depth,.42))),.0076,0xe3aa98);
+ const pivots=lift?[[.714,.41],[.43,.77],[.01,.28]].map(([u,a])=>[u,a,closed(u)]):[];
+ return {r,curve:t=>{
+  const p=closed(t);
+  for(const [u,a,pivot] of pivots){
+   if(t<u-.05)continue;
+   const turn=a*lift*easeWalk((t-u+.05)/.10),c=Math.cos(turn),s=Math.sin(turn);
+   const dx=p[0]-pivot[0],dy=p[1]-pivot[1];
+   p[0]=pivot[0]+c*dx-s*dy;p[1]=pivot[1]+s*dx+c*dy;
+  }
+  const fan=.32*lift;
+  return [p[0],p[1]*Math.cos(fan)+(p[2]-z)*Math.sin(fan),z+(p[2]-z)*Math.cos(fan)-p[1]*Math.sin(fan)];
+ }};
+}
+function shaftGrip(m,point,radius,load,release){
+ // A single contour runs from the cuff along the thenar pad to the thumb.
+ // The lower half fans out behind the cork to meet the four finger roots.
+ const origin=point(0,0,0);
+ const direction=Math.sign(dot(cross(sub(point(1,0,0),origin),sub(point(0,1,0),origin)),sub(point(0,0,1),origin)));
+ const h=radius+.0135,press=.0033*load-.003*release,slide=.0035*load-.005*release;
+ const rows=[
+ // x,y,z, thumb width and depth, heel x and y, opposite arc, shade, surface coordinate
+ [.064,-.032,-.112,.028,.022,.064,-.032,.028,.022,.56,0],
+ [.055,-.021,-.088,.030,.023,.055,-.021,.030,.023,.77,.038],
+ [.048,-.015,-.074,.031,.023,.048,-.015,.031,.023,.97,.092],
+ [.043,-.009,-.06,.031,.025,.044,-.01,.03,.025,1,.144],
+ [.037,.001,-.048,.030,.026,.041,-.009,.028,.026,1,.191],
+ [.028,.011,-.038,.026,.024,.039,-.007,.026,.028,1,.238],
+ [.015,.021,-.026,.022,.021,.037,-.006,.025,.03,1,.302],
+ [.007,h-.004,-.016,.019,.019,.036,-.006,.024,.03,1,.355],
+ [.001,h-.001,-.006,.0168,.017,.036,-.006,.024,.03,1,.429],
+ [-.004,h,.003,.0154,.0156,.036,-.006,.024,.03,1,.507],
+ [-.008,h+.0003-press*.18,.011,.0149,.0144,.036,-.006,.023,.03,.994,.574],
+ [-.010,h-press*.28,.015+slide*.2,.0146,.0136,.036,-.006,.023,.029,.97,.616],
+ [-.012,h-.0003-press*.4,.019+slide*.36,.0143,.0136,.035,-.007,.023,.028,1,.661],
+ [-.014,h-.001-press*.58,.023+slide*.51,.0137,.0132,.035,-.008,.022,.026,1,.714],
+ [-.016,h-.002-press*.72,.027+slide*.68,.013,.0126,.034,-.009,.021,.025,1,.766],
+ [-.018,h-.003-press*.86,.031+slide*.8,.0123,.0114,.033,-.01,.02,.023,1,.818],
+ [-.0195,h-.004-press,.035+slide,.0115,.0103,.033,-.011,.019,.021,1,.878],
+ [-.0205,h-.005-press,.038+slide,.0099,.0086,.033,-.012,.017,.018,1,.924],
+ [-.021,h-.006-press,.040+slide,.008,.007,.033,-.012,.014,.014,.99,.95],
+ [-.0215,h-.0065-press,.042+slide,.005,.0046,.032,-.012,.01,.01,.975,.978],
+ [-.022,h-.007-press,.043+slide,.001,.001,.032,-.012,.005,.005,.94,1]];
+ const n=36;
+ loft(m,rows.map(([x,y,z,r,d,bx,by,bw,bd,shade,t])=>{
+  const occlusion=[];
+  const outline=Array.from({length:n},(_,i)=>{
+   const a=TAU*i/n+.62,u=Math.cos(a),v=Math.sin(a);
+   const inner=easeWalk((v*.85-u*.53+.36)/.72),split=easeWalk((t-.35)/.31);
+   const f=lerp(inner,easeWalk((v*.85-u*.53+.075)/.15),split);
+   const under=(1-f)*easeWalk((t-.15)/.19);
+   const nail=easeWalk((t-.671)/.08);
+   const edge=Math.sin(a-.62);
+   const heel=.0045*Math.exp(-(((t-.27)/.151)**2))*f;
+   const crease=.00085*Math.exp(-(((t-.47+.037*u)/.05)**2))*f;
+   const fold=.0011*Math.cos(z*310+v*.78)*Math.max(0,u)*under;
+   occlusion.push(1-.22*under-.12*(1-edge*edge)*nail);
+   return point(lerp(bx+bw*u,x+r*u,f)+fold-heel+crease,lerp(by+bd*v,y+d*v,f)+heel*.7-crease,
+    z-.009*u*(1-easeWalk(t/.21))+.004*under+.001*v*nail+.0015*u*nail);
+  });
+  return {center:point(lerp(bx,x,.5),lerp(by,y,.5),z),outline,shade,occlusion,palm:true,direction,handPart:3,phalange:t};
+ }),handTone,n);
+ for(let i=0;i<4;i++){
+  const {curve,r}=rodFinger(i,radius,load,release);
+  const out=t=>{
+   const [dx,dy]=sub(curve(t+.008),curve(t-.008));
+   return sub(point(-dy,dx,0),point(0,0,0));
+  };
+  playerDigit(m,t=>point(...curve(t)),out,r,load);
+ }
+}
+// Reuse the two pressure extremes in the local frame of each handle.
+// The elbow and sleeve remain independent of the rotation of the grip.
+const gripPoses=new Map();
+function fittedHand(m,name,build,pressure,center,u,v,w){
+ let poses=gripPoses.get(name);
+ if(!poses){
+  poses=[0,1].map(p=>{
+   const hand=new Geometry();hand.material=5;
+   build(hand,p);
+   return new Float32Array(hand.data);
+  });
+  gripPoses.set(name,poses);
+ }
+ const [a,b]=poses;
+ for(let j=0;j<a.length;j+=9){
+  const x=lerp(a[j],b[j],pressure),y=lerp(a[j+1],b[j+1],pressure),z=lerp(a[j+2],b[j+2],pressure);
+  const nx=lerp(a[j+3],b[j+3],pressure),ny=lerp(a[j+4],b[j+4],pressure),nz=lerp(a[j+5],b[j+5],pressure);
+  m.data.push(center[0]+x*u[0]+y*v[0]+z*w[0],center[1]+x*u[1]+y*v[1]+z*w[1],center[2]+x*u[2]+y*v[2]+z*w[2],
+   nx*u[0]+ny*v[0]+nz*w[0],nx*u[1]+ny*v[1]+nz*w[1],nx*u[2]+ny*v[2]+nz*w[2],a[j+6],a[j+7],a[j+8]);
+ }
+}
+// The knob turns freely on an axle along X. Wrist rotation, pressure and
+// the small independent movements of the fingers all follow that axis.
+function reelHand(m,center,coat,theta,effort=0,reach=1){
+ const old=m.material,away=1-reach;
+ const roll=.12*Math.sin(theta)+.392+.031*effort,c=Math.cos(roll),s=Math.sin(roll);
+ const point=(x,y,z)=>add(center,[x-.15*away,c*y-s*z-.24*away*away,s*y+c*z+.105*away]);
+ const up=[0,c,s],depth=[0,-s,c];
+ const wrist=point(-.083,.004,.119);
+ playerSleeve(m,[-.32,-.451,-.25],wrist,coat,[0,1,0]);
+ if(reach<1)knobGrip(m,point,up,depth,theta,effort,away);
+ else fittedHand(m,"knob",(mesh,p)=>knobGrip(mesh,(x,y,z)=>[x,y,z],[0,1,0],[0,0,1],0,p,0),
+  effort*(.93+.07*Math.cos(theta)),center,[1,0,0],up,depth);
  m.material=old;
 }
-function fishingHand(m,center,forward,handSide,up,coat,reeling=false,bikeSide=0,load=0){
- const old=m.material,skin=0xc68f72;
+function knobGrip(m,point,up,depth,theta,effort,away){
+ const rows=[[-.096,-.003,.139,.028,.021,.62],[-.083,.004,.119,.031,.023,.8],
+ [-.07,.008,.106,.032,.024,.98],[-.059,.011,.097,.034,.024,1],
+ [-.046,.012,.087,.036,.023,1],[-.035,.014,.075,.039,.023,1],
+ [-.026,.016,.063,.042,.022,1],[-.018,.018,.052,.043,.021,1],
+ [-.013,.019,.042,.044,.019,1],[-.010,.019,.034,.044,.016,1],
+ [-.008,.018,.028,.043,.014,1],[-.007,.016,.025,.042,.011,.996],
+ [-.006,.014,.024,.041,.009,.99],[-.006,.012,.024,.04,.007,.974],
+ [-.006,.01,.024,.04,.005,.96],[-.006,.009,.024,.039,.003,.94],
+ [-.006,.008,.024,.038,.001,.88]];
+ const n=44;
+ loft(m,rows.map(([x,y,z,w,d,shade],k)=>{
+  const t=k/(rows.length-1),f=easeWalk(t/.57),tilt=.56*(1-f)+.063;
+  const occlusion=[];
+  const outline=Array.from({length:n},(_,j)=>{
+   const a=j*TAU/n,u=Math.cos(a),v=Math.sin(a);
+   const bone=Math.cos(13.45*u-2.54+.19*Math.sin(t*5));
+   const ridge=(.0006+.00165*f)*bone*Math.max(0,v)*Math.sin(t*2.7);
+   const arch=.004*f*u*u,fold=easeWalk((t-.495)/.48);
+   const thenar=.003*f*Math.max(0,u)*Math.max(0,-v);
+   const taper=.0065*Math.max(0,u)**3*easeWalk((t-.35)/.31);
+   const knuckle=Math.max(0,v)*Math.exp(-(((t-.52)/.196)**2));
+   occlusion.push(1-.122*(1-v)*fold-.06*f*(1-bone)*Math.max(0,v));
+   return point(x+w*u*Math.cos(tilt)-.19*d*v*Math.sin(tilt)+thenar-taper,
+    y+d*v*(1-.98*fold)+.005*u*f-arch+ridge+thenar+.0014*bone*knuckle,
+    z+w*u*Math.sin(tilt)+d*v*(.1+.52*fold)+.003*bone*fold-.001*u*u*f);
+  });
+  return {center:point(x,y,z),outline,shade,handPart:1,occlusion,palm:true,direction:-1};
+ }),handTone,n);
+ for(let i=0;i<4;i++){
+  const r=[.0106,.0108,.00995,.00866][i],x=[.024,.0025,-.018,-.0368][i];
+  const squeeze=effort*(.79+.21*Math.cos(theta+.67*i));
+  const reachAngle=[2.92,3.23,3.08,2.77][i]+squeeze*(.135+.051*i)-away*(.88+.08*i);
+  const arc=t=>-.628+.047*i+(reachAngle+.23)*t-.024*Math.sin(TAU*t);
+  const path=t=>{
+   const a=arc(t),web=1-easeWalk((t+.12)/.5);
+   const joint=.0026*Math.exp(-(((t-.43)/.125)**2))+.0015*Math.exp(-(((t-.72)/.081)**2));
+   const radial=[.026,.031,.029,.022][i]+joint-.0016*squeeze+(1-squeeze)*t*.003+.012*away*t;
+   return point(x-.006*web+(.002-.001*i)*t,
+    -radial*Math.sin(a)-.0018*i+.006*web,
+    radial*Math.cos(a)+.011*web+.0005*i+.004*t);
+  };
+  const out=t=>add(mul(up,-Math.sin(arc(t))),mul(depth,Math.cos(arc(t))));
+  playerDigit(m,path,out,r,squeeze);
+ }
+ const press=.003*effort-.012*away;
+ const thumb=handCurve([[-.028,.018,.062],[-.009,.025,.052],[.005,.031,.039],
+  [.015,.034,.028],[.022,.031,.017],[.025,.028-press,.006],[.027,.023-press,-.005],[.026,.018-press,-.015]].map(a=>point(...a)));
+ playerDigit(m,thumb,()=>add(up,[.38,0,0]),.0143,effort,true);
+}
+function fishingHand(m,center,forward,handSide,up,coat,reeling=false,bikeSide=0,load=0,releaseIndex=0){
+ const old=m.material;
  // Orthogonalise the frame also for the slant of the net and steering wheel.
  forward=norm(forward);
  handSide=norm(sub(handSide,mul(forward,dot(handSide,forward))));
  const vertical=norm(cross(handSide,forward));
  up=mul(vertical,dot(vertical,up)<0?-1:1);
  const point=(x,y,z)=>add(center,add(mul(handSide,x),add(mul(up,y),mul(forward,z))));
- const tube=(rows,axis,n=18)=>curvedLimb(m,rows.map(([x,y,z,r,w,b])=>[point(x,y,z),r,w,b]),skin,n,axis);
  const bike=!!bikeSide,car=bike&&Math.abs(forward[1])>.5;
  const radius=car?.014:bike?.025:reeling?.020:.017;
  const wrist=bike?point(.017,.103,-.026):point(.055,-.021,-.088);
  const forearm=bike?add(center,[bikeSide*.11,-.19,.31]):reeling?[-.315,-.46,-.245]:add(wrist,[.101,-.148,.244]);
  playerSleeve(m,forearm,wrist,coat,bike?forward:handSide);
- // Continuous back of hand. The section rotates into the transverse arch
- // of the knuckles instead of ending in a second overlapping sphere.
- const rows=bike?
+ if(!bike){
+  if(releaseIndex||reeling)shaftGrip(m,point,radius,load,reeling?0:releaseIndex);
+  else fittedHand(m,"shaft",(mesh,p)=>shaftGrip(mesh,(x,y,z)=>[x,y,-z],radius,p,0),load,
+   center,handSide,up,mul(forward,-1));
+  m.material=old;return;
+ }
+ const rows=
   [[.015,.123,-.034,.024,.03,.64],[.017,.103,-.026,.024,.031,.84],
    [.023,.084,-.021,.025,.034,.96],[.031,.067,-.014,.024,.038,1],
    [.039,.048,-.008,.022,.042,1],[.043,.031,-.003,.021,.045,1],
    [.044,.014,0,.019,.045,.99],[.043,.001,0,.018,.043,.98],
    [.04,-.011,0,.016,.042,.98],[.036,-.02,0,.012,.039,.93],
-   [.031,-.025,0,.005,.034,.84],[.03,-.026,0,.001,.026,.76]]:
-  [[.062,-.031,-.106,.029,.022,.62],[.055,-.021,-.088,.03,.022,.83],
-   [.05,-.015,-.074,.031,.023,.97],[.045,-.009,-.058,.031,.025,.99],
-   [.041,-.005,-.045,.028,.03,1],[.039,-.003,-.032,.024,.033,1],
-   [.038,-.002,-.018,.022,.034,1],[.038,-.002,-.002,.021,.034,1],
-   [.038,-.003,.011,.021,.033,.99],[.039,-.004,.023,.02,.031,.99],
-   [.039,-.006,.032,.018,.028,.99],[.038,-.008,.04,.014,.024,.99],
-   [.037,-.009,.045,.01,.018,.97],[.036,-.01,.049,.004,.009,.91],[.036,-.01,.05,.001,.002,.83]];
+   [.031,-.025,0,.005,.034,.84],[.03,-.026,0,.001,.026,.76]];
  const n=28;
  loft(m,rows.map(([x,y,z,r,d,shade],i)=>{
   const t=i/(rows.length-1),center=point(x,y,z);
   const outline=Array.from({length:n},(_,j)=>{
    const a=j*TAU/n,u=Math.cos(a),v=Math.sin(a);
-   const along=bike?d*v:z;
+   const along=d*v;
    const ridge=.0011*Math.sin(Math.PI*t)*Math.max(0,u)*Math.cos(305*along+.84*v);
-   if(bike)return point(x+r*u+ridge,y,z+d*v);
-   // Rotate the broad axis smoothly into the thenar eminence.
-   const transverse=.55*easeWalk((z+.09)/.085);
-   const pad=Math.max(0,v)*Math.exp(-(((z+.023)/.038)**2));
-   const flex=.0012*Math.cos(3*a+z*28)*pad;
-   return point(x+r*u+ridge-transverse*d*v-.010*pad,
-      y+d*v+.009*pad+.008*u*transverse+flex,
-      z-.009*u*(1-easeWalk(t/.46))+.003*v*t);
+   return point(x+r*u+ridge,y,z+d*v);
   });
-  return {center,outline,shade};
- }),skin,n);
+  return {center,outline,shade,palm:true,handPart:1};
+ }),handTone,n);
  for(let i=0;i<4;i++){
   const z=[.033,.0115,-.0095,-.0285][i],r=[.01035,.01072,.00984,.00873][i];
-  const end=[4.07,4.23,4.04,3.82][i]+(.022-radius)*12+load*.114;
+  const end=[4.07,4.23,4.04,3.82][i]+(.022-radius)*12;
   const angle=t=>lerp(.751+i*.037,end,t);
   const curve=t=>{
    const a=angle(t),web=1-easeWalk((t+.18)/.44);
    const joint=Math.exp(-(((t-.43)/.1)**2))+.58*Math.exp(-(((t-.729)/.07)**2));
-   const radial=radius+r*(.987-.14*t)+.0028*joint+.011*web;
+   const radial=radius+r*(1-.14*t)+.0028*joint+.011*web;
    const spread=[.006,.002,.0008,-.003][i]*t;
    return point(radial*Math.cos(a)+.002*web,-radial*Math.sin(a)-.005*web,
     z+spread+.0015*Math.sin(t*3.4+i*.47));
   };
   const out=t=>add(mul(handSide,Math.cos(angle(t))),mul(up,-Math.sin(angle(t))));
-  fingerMesh(m,skin,curve,forward,out,r);
+  playerDigit(m,curve,out,r);
  }
- const h=radius+.0135,press=.002*load;
- if(bike){
-  const q=radius-.025;
-  tube([[.027,.058,.004,.008,.013,.92],[.026,.053,.015,.015,.018,.98],
-   [.024,.048,.024,.016,.017,1],[.02,.042,.031,.014,.016,1],
-   [.011,.038+q,.036,.013,.015,1],[.001,.036+q,.04,.012,.014,.92],
-   [-.009,.034+q,.043,.012,.013,1],[-.019,.03+q,.044,.011,.012,1],
-   [-.025,.025+q,.044,.009,.01,.99],[-.03,.019+q,.044,.005,.008,.97],[-.031,.016+q,.044,.001,.001,.9]],forward);
-  nailBed(m,point(-.01,.046+q,.044),point(-.027,.034+q,.044),norm(sub(up,mul(handSide,.53))),.007,0xd8a08d);
-  m.material=old;return;
- }
- tube([[.024,.012,-.041,.006,.006,.96],[.018,.019,-.029,.01,.012,.99],
-  [.014,.026,-.018,.012,.014,1],[.008,h-.001,-.009,.013,.015,1],
-  [.003,h+.002,.001,.013,.014,1],[-.003,h+.002,.012,.012,.013,.94],
-  [-.007,h+.001,.019,.012,.013,1],[-.013,h-.001-press,.031,.011,.012,1],
-  [-.016,h-.003-press,.039,.01,.01,.99],[-.017,h-.005-press,.045,.007,.007,.98],
-  [-.018,h-.006-press,.048,.002,.002,.88]],up);
- const nailNormal=norm(add(up,mul(handSide,-.38)));
- nailBed(m,add(point(-.007,h+.001,.019),mul(nailNormal,.0126)),
-  add(point(-.016,h-.003-press,.041),mul(nailNormal,.0096)),nailNormal,.0072,0xe1aa98);
+ const q=radius-.025;
+ const thumb=handCurve([[.032,.06,.008],[.029,.056,.019],[.024,.048,.03],
+  [.016,.041+q*.5,.037],[.005,.037+q,.041],[-.008,.035+q,.043],
+  [-.019,.03+q,.044],[-.027,.02+q,.045],[-.03,.01+q,.044]].map(a=>point(...a)));
+ playerDigit(m,thumb,()=>norm(sub(up,mul(handSide,.53))),.0144,.66,true);
  m.material=old;
 }

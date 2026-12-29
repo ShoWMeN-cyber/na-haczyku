@@ -12,6 +12,15 @@ void main(){roots=vec2(0.);wp=pos;wn=nor;wc=col;mat=floor(col.r*.5);wc.r-=2.*mat
   float h=1.-fract(wc.y*4.);
   wp.xz+=vec2(.068,.035)*sin(clock*1.7+wp.z*1.08+wp.x*.86)*h*h*(.22+weather.w);
  }
+ if(mode<.5&&mat>31.5&&mat<37.5){
+  vec2 texel=floor(wc.gb*.5);
+  wc.gb-=texel*2.;
+  roots=texel/vec2(1024.,512.)-vec2(0.,1.);
+ }
+ if(mode<.5&&((mat>26.5&&mat<30.5)||(mat>37.5&&mat<39.5))){
+  vec2 uv=floor(wc.gb*.5);
+  wc.gb-=2.*uv;roots=uv/512.-6.;
+ }
  if(mode<.5&&mat>4.5&&mat<5.5&&wc.g>1.){
   vec2 meshUV=floor(wc.gb*.5);
   wc.gb-=2.*meshUV;
@@ -55,7 +64,8 @@ void main(){vec3 n=normalize(wn),c=wc;vec3 lamp=vec3(-.72,2.25,-.42)-wp;
  vec2 frame=1.-smoothstep(vec2(1.13,.53),vec2(1.53,.81),abs(pane));
  float patch=frame.x*frame.y*smoothstep(.03,.13,abs(pane.x))*smoothstep(.02,.12,abs(pane.y-.12));
  vec3 light=vec3(1.,.86,.71)*bounce+vec3(.68,.53,.37)*warm+vec3(.51,.65,.76)*windowLight;
- if(mat>11.5&&mat<12.5)c=shirtColor(wc);
+ if(mat>37.5&&mat<38.5)c=wc*(.69+.87*relief(surfaceTex(6.,roots*3.1)));
+ else if(mat>11.5&&mat<12.5)c=shirtColor(wc);
  else if(mat>12.5&&mat<13.5)c=strandColor(wc)*(.96+.128*n.y);
  else if(mat>17.5)c=wc;
  else if(mat>16.5)c*=.92+.19*relief(surfaceTex(6.,uv*3.2));
@@ -173,8 +183,8 @@ class Engine{
   gl.bindFramebuffer(gl.FRAMEBUFFER,this.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.rt,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,this.depth);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   gl.bindTexture(gl.TEXTURE_2D,null);
  }
- draw(buf,count){
-  const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12);}gl.drawArrays(gl.TRIANGLES,0,count);
+ draw(buf,count,first=0){
+  const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12);}gl.drawArrays(gl.TRIANGLES,first,count);
  }
  frame(eye,target,fov,mesh,t){
   this.resize();const gl=this.gl,front=norm(sub(target,eye)),rightv=norm(cross(front,[0,1,0])),upv=cross(rightv,front);
@@ -203,10 +213,33 @@ class Engine{
    gl.disable(gl.DEPTH_TEST);gl.useProgram(this.sky.p);basis(this.sky.u,mirror);gl.uniform1i(this.sky.u.scenery,6);gl.uniform3fv(this.sky.u.high,high);
    gl.disableVertexAttribArray(1);gl.disableVertexAttribArray(2);gl.bindBuffer(gl.ARRAY_BUFFER,this.full);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);
    const u=this.surface.u;gl.useProgram(this.surface.p);basis(u,mirror);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.ambient,ambient);gl.uniform2f(u.resolution,this.width,this.height);
-   gl.uniform1i(u.wardrobe,7);gl.uniform1i(u.materials,5);gl.uniform2f(u.actor,me.x,me.z);gl.uniform3f(u.fire,v.camp.x,v.camp.y+.45,v.camp.z);gl.uniform3f(u.square,v.town.x,v.town.y+2.5,v.town.z);gl.uniform4fv(u["footprints[0]"],stepsNearEye);gl.uniform4fv(u["people[0]"],peopleShadow);gl.uniform1i(u.faces,4);gl.uniform1f(u.moment,t);gl.uniform4fv(u.voice,outdoorVoice(t));gl.uniform1i(u.foliage,1);gl.uniform1i(u.shadeMap,2);
+   gl.uniform1i(u.wardrobe,7);gl.uniform1i(u.materials,5);gl.uniform2f(u.actor,me.x,me.z);gl.uniform3f(u.fire,v.camp.x,v.camp.y+.45,v.camp.z);gl.uniform3f(u.square,v.town.x,v.town.y+2.5,v.town.z);gl.uniform4fv(u["footprints[0]"],stepsNearEye);gl.uniform4fv(u["people[0]"],peopleShadow);
+   gl.uniform4fv(u.hound,dogShadow);
+   const parked=streetCar();
+   if(parked)gl.uniform4f(u.estate,parked.x,parked.z,Math.cos(parked.a),Math.sin(parked.a));
+   else gl.uniform4f(u.estate,500.,500.,1.,0.);gl.uniform1i(u.faces,4);gl.uniform1f(u.moment,t);gl.uniform4fv(u.voice,outdoorVoice(t));gl.uniform1i(u.foliage,1);gl.uniform1i(u.scenery,6);gl.uniform1i(u.shadeMap,2);
    gl.enable(gl.DEPTH_TEST);gl.uniform1f(u.mode,0);this.draw(this.terrain,this.landCount);this.draw(this.entities,count);
    gl.uniform1f(u.mode,2);this.draw(this.forest,this.treeCount);
    if(!reflected){gl.bindTexture(gl.TEXTURE_2D,this.rt);gl.uniform1f(u.mode,1);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);this.draw(this.water,this.waterCount);gl.disable(gl.BLEND);}
+  }
+  // Magnify the actual line, float and water, reusing the main view's reflection.
+  if(mesh.floatRange&&floatVisible()&&!photoPending){
+   if($("floatView").hidden)floatHUD();
+   const rect=$("floatView").getBoundingClientRect(),rx=this.width/cv.clientWidth,ry=this.height/cv.clientHeight;
+   const x=Math.round(rect.left*rx),y=Math.round(this.height-rect.bottom*ry);
+   const width=Math.round(rect.width*rx),height=Math.round(rect.height*ry);
+   const distance=Math.hypot(eye[0]-cast.x,eye[1]-.12,eye[2]-cast.z);
+   const angle=(zoomFloat?.31:.49)/distance;
+   const u=this.surface.u;
+   gl.enable(gl.SCISSOR_TEST);gl.scissor(x,y,width,height);gl.viewport(x,y,width,height);
+   gl.clearColor(.15,.26,.24,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   gl.uniform2f(u.lens,angle*width/height,angle);
+   const scale=height*h/angle;
+   gl.uniform2f(u.resolution,scale*lens[0]/h,scale);
+   gl.uniform2f(u.viewOrigin,x+width*.5-scale*.5*lens[0]/h,y+height*.5-scale*.5);
+   gl.uniform1f(u.mode,1);this.draw(this.water,this.waterCount);
+   gl.uniform1f(u.mode,0);this.draw(this.entities,mesh.floatRange[1],mesh.floatRange[0]);
+   gl.uniform2f(u.viewOrigin,0,0);gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,this.width,this.height);
   }
   if(w.rain>.01){
    const u=this.rain.u;gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
@@ -275,12 +308,19 @@ function makeAngler(m,x,y,z,a,coat,walk,bend,seated,rod=true){
  for(const k of [-1,1]){
    const hip=[k*.105,pelvis,0],knee=[k*.16,seated?.48:.53,seated?-.37:k*sway*3],foot=[k*.17,.17,seated?-.34:-k*sway*4];
    trousers(m,hip,knee,foot,pants);
-   m.pole([foot[0],.10,foot[2]],[lerp(foot[0],knee[0],.40),.31,lerp(foot[2],knee[2],.40)],.084,.096,boot,8);
    walkingShoe(m,[foot[0],.104,foot[2]],k,3,0,.125);
+   m.material=28;
+   const rim=[lerp(foot[0],knee[0],.72),seated?.386:.431,lerp(foot[2],knee[2],.72)];
+   const calf=[foot[0],.076,foot[2]];
+   curvedLimb(m,[[0,.054,.072,.77],[.13,.061,.079,.97],[.21,.062,.074,.94],
+    [.24,.066,.081,1.02],[.28,.062,.076,.82],[.34,.067,.078,.97],[.55,.073,.083,1],
+    [.77,.078,.09,1],[.945,.08,.09,.94],[.95,.084,.093,.82],[1,.084,.093,1],
+    [1.01,.07,.08,.66],[.98,.058,.068,.36]].map(([u,w,d,b])=>[mixPoint(calf,rim,u),w,d,b]),boot,16);
+   m.material=0;
  }
- personJacket(m,shirt,coat,.236,style!==1&&style!==5,style);personHead(m,shirt,style,[0x534637,0x785b46,0x756f60][style%3],style!==1);
- m.oval(0,shirt+.21,.135,.162,.137,.052,0x777456,8);m.box(0,shirt+.24,.17,.266,.052,.028,0x65614a);
- for(const k of [-1,1])m.pole([k*.13,shirt+.08,.12],[k*.18,shirt+.42,.11],.017,.023,0x71694f,5);
+ personJacket(m,shirt,coat,.236,false,style%2?2:0);
+ fishingVest(m,shirt,style,seated);fieldBag(m,shirt,style,true);
+ personHead(m,shirt,style,[0x534637,0x785b46,0x756f60][style%3],true);
  const hand=[.17,shirt+.19+bend*.212,-.39],grip=[.034,shirt+.15+bend*.21,-.445];
  const mid=[.36,shirt+.55+bend*1.24,-1.88+bend*.72];
  const axis=norm(sub(mid,hand));
@@ -297,8 +337,8 @@ function makeAngler(m,x,y,z,a,coat,walk,bend,seated,rod=true){
    m.pole(add(hand,mul(axis,-.211)),hand,.02,.019,0xb89866);
    m.pole(add(grip,[-.035,0,0]),add(grip,[.04,0,0]),.013,.013,0x443832,9);
    m.pole(hand,mid,.019,.012,0x4a4436);m.pole(mid,tip,.012,.005,0x4c4636);
-   m.oval(.175,hand[1]-.085,-.42,.058,.054,.068,0x555950);
-   m.pole([.175,hand[1]-.085,-.42],grip,.009,.009,0xb6ab92,6);
+   m.material=39;m.oval(.175,hand[1]-.085,-.42,.058,.054,.068,0x555950);
+   m.pole([.175,hand[1]-.085,-.42],grip,.009,.009,0xb6ab92,6);m.material=0;
  }
  return m.point(tip);
 }

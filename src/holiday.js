@@ -14,8 +14,18 @@ function toggleDrive(){
  if(!me.driving&&(life.buzz>=1||ratio(me.x,me.z)<1.028||Math.abs(me.x)<2.8&&me.z<v.shore+2.6)){
   say(life.buzz>=1?L("Po piwie nie prowadzisz.","You cannot drive after drinking."):L("Podejdź dalej od wody.","Move farther inland."));return;
  }
+ const parked=streetCar();
+ const leaving=me.driving;
+ if(leaving){
+  const at={x:me.x,z:me.z,y:me.y,a:me.a,lake:life.lake},outside=outsideCar(at);
+  if(!outside){say(L("Zostaw więcej miejsca przy aucie.","Leave some space around the car."));return;}
+  life.summer.parked=at;Object.assign(me,outside);
+  cam=Math.atan2(at.x-me.x,me.z-at.z);
+ }else if(parked&&carGap(me,parked)<2.1){
+  Object.assign(me,{x:parked.x,z:parked.z,y:parked.y});cam=parked.a;
+ }
  me.driving=!me.driving;me.cycling=false;me.speed=0;me.a=cam;pitch=0;
- if(!me.driving)life.summer.parked={x:me.x,z:me.z,y:me.y,a:cam,lake:life.lake};
+ if(me.driving)life.summer.parked=null;
  keys.clear();resetStick();sceneTick=-1;save();updateHUD();
 }
 function driveStep(dt){
@@ -25,7 +35,8 @@ function driveStep(dt){
  me.a+=dt*side*1.52*sat(me.speed*.7,-1,1);cam=me.a;
  const d=mul(F(cam),me.speed*dt),x=me.x+d[0],z=me.z+d[2],ground=walkHeight(x,z);
  const obstacle=(X,Z,r)=>Math.hypot(X-x,Z-z)<r&&Math.hypot(X-x,Z-z)<Math.hypot(X-me.x,Z-me.z);
- const blocked=nearPeople.some(p=>obstacle(p.x,p.z,1.4))||obstacle(v.town.x+4.2,v.town.z-4.2,2.1)||ground===null||ratio(x,z)<1.028||obstacle(v.restaurant.x,v.restaurant.z-3.3,7.1)||
+ const next={x,z,a:me.a};
+ const blocked=!!reedHit(x,z,1.08)||streetBodies.some(p=>carGap(p,next)<p.r+.08&&carGap(p,next)<carGap(p,me))||nearPeople.some(p=>obstacle(p.x,p.z,1.5))||obstacle(v.town.x+4.2,v.town.z-4.2,2.1)||ground===null||ratio(x,z)<1.028||obstacle(v.restaurant.x,v.restaurant.z-3.3,7.1)||
   [v.camp,v.home].some(p=>obstacle(p.x,p.z,3.7))||
   plazaLots.some(([dx,dz])=>obstacle(v.town.x+dx,v.town.z+dz,3.69))||
   (eng.trees||[]).some(a=>a.h>4.2&&obstacle(a.x,a.z,1.14));
@@ -33,8 +44,8 @@ function driveStep(dt){
  Object.assign(me,{x,y:ground,z});
 }
 function dashboard(m,coat){
- m.material=6;m.box(0,-.52,-.96,2.1,.243,.64,0x35362f);m.material=0;
- m.box(0,-.31,-1.34,1.9,.05,.53,0x925432);
+ m.material=28;m.box(0,-.52,-.96,2.1,.243,.64,0x35362f);m.material=0;
+ m.material=27;m.box(0,-.31,-1.34,1.9,.05,.53,0x925432);m.material=28;
  const wheel=a=>[.153*Math.cos(a),-.26+.152*Math.sin(a),-.59-.05*Math.sin(a)];
  for(let i=0;i<32;i++)m.pole(wheel(TAU*i/32),wheel(TAU*(i+1)/32),.014,.014,0x272623,8);
  m.box(0,-.295,-.59,.143,.072,.054,0x393834);
@@ -44,52 +55,92 @@ function dashboard(m,coat){
   const a=k<0?Math.PI-.29:.29;
   fishingHand(m,wheel(a),[-.27*k,.955,-.31],[k,0,0],[0,0,1],coat,false,k);
  }
- m.box(.31,-.246,-.77,.27,.078,.12,0x242521);
+ m.material=28;m.box(.31,-.246,-.77,.27,.078,.12,0x242521);
  for(let i=0;i<6;i++)m.box(.21+i*.034,-.228,-.703,.021,.014,.006,0xb7ae89);
  m.box(.305,-.195,-.703,.175,.012,.005,0xaa6531);
  for(let i=0;i<15;i++)m.box(.23+i*.0106,-.194,-.698,.002,.006,.003,0xe3caa5);
- m.box(.23+Math.abs(me.speed||0)*.012,-.196,-.696,.003,.015,.003,0xf8e3b1);
+ m.box(.23+Math.abs(me.speed||0)*.012,-.196,-.696,.003,.015,.003,0xf8e3b1);m.material=0;
 }
 function parkedEstate(m,p){
- m.at(p.x,p.y,p.z,p.a);m.material=10;
- m.box(0,.27,0,1.66,.47,3.98,0x954a31);
- m.box(0,.74,-1.41,1.64,.13,1.16,0xab5732);
- m.box(0,.74,.46,1.56,.711,2.88,0x8f4e32);
- m.box(0,1.46,.46,1.62,.098,2.96,0xab5c37);
- m.box(0,.91,-1.0,1.42,.48,.06,0x394b50);
- for(const k of [-1,1]){
-  m.box(0,.32,k*2,1.74,.117,.11,0x30312c);
-  m.box(k*.55,.51,-1.998,.38,.162,.061,0xe3dbbe);
-  m.box(k*.59,.54,1.99,.23,.15,.046,0x9d3023);
-  for(let i=0;i<3;i++)m.box(k*.786,.895,-.485+.932*i,.036,.49,.808,0x354954);
-  for(const a of [-1.21,1.26]){
-   m.pole([k*.67,.303,a],[k*.876,.303,a],.304,.304,0x252526,16);
-   m.pole([k*.875,.303,a],[k*.885,.303,a],.158,.158,0x99978c,14);
-  }
-  m.pole([k*.59,1.607,-.59],[k*.59,1.607,1.56],.024,.024,0x313431,6);
+ m.at(p.x,p.y,p.z,p.a);
+ const paint=0x9c492c,glass=0x233640,rubber=0x222522,chrome=0xaca99e;
+ // The bonnet, raked windscreen, roof and rear hatch share the same pillars.
+ const level=(w,y,z,k)=>[k*w,y,z],bar=(a,b,r,c)=>m.pole(a,b,r,r,c,8);
+ m.material=27;
+ m.box(0,.29,0,1.66,.47,3.98,paint);
+ m.box(0,.76,0,1.618,.132,3.956,paint);
+ m.box(0,1.417,.565,1.475,.081,2.50,paint);
+ m.material=30;
+ for(const [z1,z2] of [[-1.126,-.67],[1.931,1.804]]){
+  m.quad([-.787,.884,z1],[.787,.884,z1],[.706,1.434,z2],[-.706,1.434,z2],glass);
  }
- m.box(0,.536,-2.015,.66,.146,.039,0x242527);
+ m.material=28;
+ m.box(0,.505,-1.999,.83,.192,.04,rubber);
+ for(let j=0;j<4;j++)m.box(0,.53+j*.047,-2.023,.824,.012,.014,0x53595a);
+ for(const k of [-1,1]){
+  const lower=z=>level(.792,.881,z,k),upper=z=>level(.708,1.429,z,k);
+  m.material=30;
+  m.quad(lower(-1.126),lower(1.931),upper(1.804),upper(-.67),glass);
+  m.material=27;
+  for(const [bottom,top] of [[-1.126,-.67],[.053,.053],[1.02,1.02],[1.931,1.804]]){
+   bar(lower(bottom),upper(top),.036,paint);
+  }
+  m.material=28;
+  m.box(0,.315,k*2,1.741,.119,.124,rubber);
+  m.box(k*.836,.496,0,.026,.067,3.88,rubber);
+  m.box(k*.813,.862,.404,.024,.029,3.02,rubber);
+  for(const z of [.054,1.022]){
+   m.box(k*.833,.35,z,.006,.42,.012,rubber);
+   m.box(k*.818,.786,z-.147,.034,.033,.18,rubber);
+   m.box(k*.84,.791,z-.147,.015,.021,.167,chrome);
+  }
+  bar([k*.584,1.566,-.528],[k*.584,1.566,1.61],.023,rubber);
+  for(const z of [-.50,1.58])bar([k*.584,1.46,z],[k*.584,1.565,z],.02,rubber);
+  bar([k*.77,.912,-.865],[k*.927,.966,-.891],.024,rubber);
+  m.oval(k*.927,.992,-.914,.097,.063,.045,rubber,10);
+  m.material=30;m.oval(k*.933,.995,-.888,.084,.049,.026,glass,10);
+  m.material=29;
+  m.box(k*.571,.523,-1.998,.315,.157,.052,0xe3dbbe);
+  m.box(k*.755,.523,-1.998,.059,.157,.054,0xe79328);
+  m.box(k*.626,.588,1.99,.284,.164,.043,0xba2d16);
+  m.box(k*.626,.717,1.99,.284,.055,.043,0xe79328);
+  for(const z of [-1.262,1.303]){
+   const hub=(w,r,color)=>m.pole([k*(w-.019),.31,z],[k*w,.31,z],r,r,color,24);
+   m.material=28;
+   m.pole([k*.64,.31,z],[k*.882,.31,z],.316,.316,0x292928,24);
+   hub(.888,.247,0x191b1d);
+   m.material=29;hub(.901,.186,chrome);hub(.909,.137,0x696b65);hub(.925,.084,chrome);
+   for(let j=0;j<8;j++){
+    const a=TAU*j/8,y=.31+.119*Math.sin(a),s=z+.119*Math.cos(a);
+    m.pole([k*.907,y,s],[k*.914,y,s],.021,.021,rubber,6);
+   }
+  }
+  m.material=29;
+  m.box(0,.452,k*2.045,.466,.106,.017,0xdddcc8);
+  for(let n=-3;n<=3;n++)m.box(.053*n,.473,k*2.055,.024,.063,.005,0x313331);
+  m.box(k*.836,.526,0,.031,.011,3.86,chrome);
+ }
  m.material=0;m.at(0,0,0);
 }
 function holidayScene(m,t){
  const p=v.town,dist=Math.hypot(p.x-me.x,p.z-me.z);
- const car=life.summer.parked;
- if(!me.driving&&car?.lake===life.lake&&Math.hypot(car.x-me.x,car.z-me.z)>2.35)parkedEstate(m,car);
+ const car=streetCar();
+ if(car&&Math.hypot(car.x-me.x,car.z-me.z)<62)parkedEstate(m,car);
  if(dist<45){
-  if(!life.owned.includes("kombi"))parkedEstate(m,{x:p.x-6,y:p.y+.07,z:p.z-6.3,a:1.04});
+
   if(life.time>=18){
    m.at(p.x,p.y,p.z);
    m.material=22;
    for(let i=0;i<16;i++)m.oval(-4+i*.5,3.18-.40*Math.sin(Math.PI*i/16),-2.8,.042,.058,.042,i%3?0xffcc89:0xe98e56,6);
    if(weekend()){
     for(let i=0;i<7;i++)m.pole([5+.19*Math.sin(i),.18,3+.19*Math.cos(i)],[5+.14*Math.sin(i+t*2),.53+.22*Math.sin(t*5+i),3],.134,0,i%2?0xef7623:0xffcb38,5);
-    m.material=0;
+    m.material=26;
     for(let i=0;i<11;i++)m.oval(5+.64*Math.cos(TAU*i/11),.116,3+.64*Math.sin(TAU*i/11),.18,.16,.15,0x746a60,6);
    }
    m.material=0;
   }
  }
- if(life.time>=20&&life.time<23.5&&Math.hypot(me.x-v.camp.x,me.z-v.camp.z)<25){
+ if(outsideActivity().fire&&Math.hypot(me.x-v.camp.x,me.z-v.camp.z)<25){
   for(const [i,x,z] of [[3,1.49,-1.26],[4,2.08,-.64]]){
    const X=v.camp.x+x,Z=v.camp.z+z;
    animateWalker(m,i,{x:X,y:landY(X,Z),z:Z,a:Math.atan2(-x,z)+.16*Math.sin(t*.55+i),stride:0,gait:0,time:t},i);
@@ -223,15 +274,15 @@ function chatter(t){
     ["There’s a free chair. Join us.","The water’s calmer today.","Who’s going to the pier at dawn?","I am. I’ll bring coffee for everyone."][n])};
  }
  if(me.aboard||me.driving||phase!=="idle")return null;
- const byFire=life.time>=20&&life.time<23.5&&Math.hypot(me.x-v.camp.x,me.z-v.camp.z)<6;
+ const crowd=outsideActivity(),byFire=crowd.fire&&Math.hypot(me.x-v.camp.x,me.z-v.camp.z)<6;
  const square=Math.hypot(me.x-v.town.x,me.z-v.town.z)<8;
- if(byFire||square&&life.time>=18){
+ if(byFire||square&&life.time>=18&&crowd.square>=2){
   const n=Math.floor(t/5)%4;
   return {id:residentFace(byFire?3+n%2:6+n%2),name:byFire?["Olek","Ula"][n%2]:villagers[n%2][0],
    text:byFire?L(["Witek mówił, że dziś brały przy trzcinach.","Zostawiłam ci miejsce przy ogniu.","Jutro wstaję przed świtem. Kto płynie?","Weź termos. Nad ranem będzie chłodno."][n],["Witek said they were biting by the reeds.","I saved you a spot by the fire.","I’m up before dawn. Who’s coming?","Take a flask. It gets chilly before sunrise."][n]):
     L(["Pamiętasz, jak Jan grał tu do rana?","A kto potem sprzątał cały plac?","Jeszcze jeden taniec?","Tylko do końca tej piosenki!"][n],["Remember when Jan played until morning?","And who swept the square afterwards?","One more dance?","Only until this tune ends!"][n])};
  }
- for(let i=0;i<3;i++){
+ for(let i=0;i<crowd.bank;i++){
   const [x,z]=polar(lake(),[1.02,2.14,-.7][i],1.031);
   if(Math.hypot(me.x-x,me.z-z)<4.8){
    const bite=(t+(19+i)*7.341)%24;

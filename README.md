@@ -24,7 +24,10 @@ From the main menu, select **English**. Tap **Stow rod** or **Take out rod** on 
 
 - **WASD** lub drążek dotykowy poruszają postacią. Na komputerze sam ruch myszy nad sceną obraca kamerę. Przytrzymaj **Alt**, aby przesunąć kursor do przycisków bez obracania widoku. Klawisz **L** pozwala rozglądać się bez ograniczenia krawędzią ekranu w obsługujących to przeglądarkach. **Esc** zwalnia kursor. Na telefonie przeciągnij palcem po scenie.
 - Stań blisko wody, na końcu pomostu lub w łódce. Kiedy zobaczysz na wodzie jasny okrąg, możesz zarzucić. Komunikat **Celuj w wodę** oznacza, że trzeba podejść bliżej brzegu, zmienić kierunek lub odległość rzutu.
-- **Spacja** albo główny przycisk pozwala zarzucić i zaciąć. Podczas holu przytrzymuj i puszczaj zwijanie, żeby utrzymać wskaźnik w ruchomym zielonym polu. Gatunki mają pięć poziomów trudności.
+- **Kładki w trzcinach** są oznaczone na mapie literami A–D. Na każdym jeziorze możesz dojść do nich od brzegu lub wybrać na mapie przycisk Przejdź.
+- Stare kombi z placu kosztuje 2500 zł. Po wyjściu postać staje obok auta. W czasie deszczu i nocą na dworze spotkasz mniej ludzi.
+- **Spławik** ma osobny podgląd od chwili, gdy wpadnie do wody. Dotknij okienka lub naciśnij **Z**, żeby zmienić powiększenie. Kiedy antenka zniknie pod wodą, zatnij. Przy spinningu po braniu puść zwijanie i naciśnij je ponownie.
+- **Spacja**, kliknięcie w widok jeziora albo główny przycisk pozwala zarzucić i zaciąć. Podczas holu przytrzymuj i puszczaj zwijanie, żeby utrzymać wskaźnik w ruchomym zielonym polu. Gatunki mają pięć poziomów trudności.
 - **M** otwiera mapę. Przesuwaj ją i zmieniaj skalę. Polna droga, grobla albo górska ścieżka prowadzi dookoła całego jeziora. Wybierz **Prowadź pieszo**, żeby zobaczyć drogę do domu rybaka, gospody lub osady.
 - W gospodzie wybierz **Usiądź z wędkarzami**, wskaż rozmówcę i zapytaj **Gdzie biorą?**. Miejsce możesz zaznaczyć na mapie i na wodzie. Wskazówka obowiązuje do końca bieżącej pory żerowania.
 - W domu rybaka kupisz składak za **240 zł**. Na zewnątrz wsiadaj i zsiadaj klawiszem **B** albo przyciskiem. Na placu w osadzie od **18:00** do północy odbywa się potańcówka.

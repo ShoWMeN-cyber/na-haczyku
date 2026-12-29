@@ -44,6 +44,7 @@ function personHead(m,base,style,hair,hat=false){
   m.pole([0,y+.004,-.126],[k*.012,y+.004,-.12],.0018,.0018,0x433d35,5);
   m.pole([k*.065,y,-.116],[k*.095,y+.01,.008],.002,.002,0x433d35,4);
  }
+ if(hat||style===5)m.material=38;
  if(hat&&style%3!==2){
   const fabric=[0x49553c,0x8e573d,0x42545b,0x435063,0x81785b][style%5];
   profile(m,[[y+.042,.104,.123,0],[y+.055,.111,.133,0],[y+.104,.101,.124,0],[y+.143,.073,.092,0],[y+.158,.01,.015,0]],fabric,sides);
@@ -106,6 +107,7 @@ function seatedGuest(m,person,style,gesture,hat=false){
  m.torsoStart=m.data.length;
  m.at(0,0,-lean);
  personJacket(m,shirt,person.coat,.215,hat,style);
+ if(m.angler)fishingVest(m,shirt,style%6,false);
  m.at(0,-.009*gesture,-lean-.015,gesture*.062);
  m.headSpan=[m.data.length];
  personHead(m,shirt,style,person.hair,hat);
@@ -134,7 +136,7 @@ function seatedGuest(m,person,style,gesture,hat=false){
 const diningSeats=[{x:-2.55,z:-4.87,a:0},{x:-2.55,z:-6.72,a:Math.PI},{x:2.55,z:-4.87,a:0},{x:2.55,z:-6.72,a:Math.PI}];
 function drawDiners(m,t){
  if(Math.hypot(me.x-v.restaurant.x,me.z-v.restaurant.z)>36)return;
- for(let i=0;i<diningSeats.length;i++){
+ for(let i=0;i<Math.min(diningSeats.length,outsideActivity().terrace);i++){
   const far=Math.hypot(me.x-v.restaurant.x,me.z-v.restaurant.z)>16,p=diningSeats[i],motion=4*tableGesture(t,residentFace(12+i),i,[-1,0,0,0]);
   const sample=step=>{
    const key="seat/"+far+"/"+i+"/"+step;

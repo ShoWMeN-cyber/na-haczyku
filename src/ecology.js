@@ -13,7 +13,7 @@ function shoreHabitat(m,v){
   m.at(x,y,z,a);
   if(i%4===0||life.lake===2&&i%2){
    const s=.036+Math.pow(rnd(),2)*.22;
-   m.oval(0,.01,0,s,s*.57,s*.88,[0x868575,0x817662,0xa59f94,0xaca78e,0x6a6b60][i%5],5);
+   m.material=26;m.oval(0,.01,0,s,s*.57,s*.88,[0x868575,0x817662,0xa59f94,0xaca78e,0x6a6b60][i%5],6);m.material=19;
   }else{
    for(let j=0;j<4;j++){
     const h=Math.min(-y-.04,.13+rnd()*.36),dx=(rnd()-.5)*.24;

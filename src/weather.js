@@ -31,3 +31,12 @@ function lightningAt(t){
  return Math.exp(-phase*6.2)+.32*Math.exp(-Math.abs(phase-.31)*14);
 }
 addEnglish("Burza|Thunderstorm");
+// Separate exposure limits for uncovered paths, terrace seats and the lake.
+function outsideActivity(hour=life.time,weather=weatherAt()){
+ const night=period(hour)==="noc",rain=weather.rain;
+ const storm=weather.storm>.46;
+ const count=(full,damp,wet,late)=>night?(rain>.32?0:late):storm?0:rain>.55?wet:rain>.12?damp:full;
+ return {walk:count(6,4,2,1),cycle:count(3,2,0,0),bank:count(3,2,1,1),
+  terrace:count(4,2,0,0),boats:count(4,3,1,0),square:count(6,4,2,2),
+  fire:hour>=20&&hour<21&&rain<.19,night};
+}

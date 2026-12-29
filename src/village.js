@@ -98,7 +98,7 @@ function pedestrianRoute(id,t){
  const gait=pivoting?turn:travel/(1.15*r.height);
  const stride=pivoting?.23*Math.sin(Math.PI*turn):easeWalk(Math.min(remaining,local)/.45);
  const wave=pier?easeWalk((local-duration)/.72)*easeWalk((duration+stops[back?1:0]-local-1)/.72):0;
- return {x,z,y:pier?.72:landY(x,z),a:heading,turn,time:t,pose:Math.cos(TAU*gait)*stride,stopped:local>=duration,gait,stride,wave};
+ return {x,z,y:pier?.72:landY(x,z)+.038,a:heading,turn,time:t,pose:Math.cos(TAU*gait)*stride,stopped:local>=duration,gait,stride,wave};
 }
 function stepFoot(phase,stride,k){
  const f=(phase+(k===1?0:.5))%1;
@@ -155,13 +155,14 @@ function pedestrianModel(person,phase,gesture,distant,slot=residents.indexOf(per
  personHead(m,hip,style,person.hair);
  m.headSpan.push(m.data.length);
  m.at(shift,0,lean,swing);
- if(person.pack){m.oval(0,hip+.25,.164,.155,.20,.09,0x6e6047);for(const k of [-1,1])m.pole([k*.125,hip+.10,-.086],[k*.16,hip+.47,-.081],.022,.026,0x5d5844,5);}
+ if(person.pack)fieldBag(m,hip,style);
  for(const k of [-1,1]){
   const s=k*Math.cos(a-.19)*stride,width=m.outfit.shoulder+(slim?.063:.073);
   const range=.90+.11*Math.sin(slot*2.7),sweep=k*Math.cos(a-.35)*stride*range;
   const elbowArc=.46*s*range+.066,forearmArc=.45*sweep-.374-.076*Math.abs(sweep);
   let el=[k*(width+.004+.008*s*s),hip+.395-.291*Math.cos(elbowArc),.008+.291*Math.sin(elbowArc)+.011*k*rest];
   let hand=[k*(width-.012+.008*s),el[1]-.252*Math.cos(forearmArc)+.012*k*rest,el[2]+.252*Math.sin(forearmArc)];
+  if(slot===2&&k===1){el=[.27,hip+.12,-.027];hand=[.287,.908,-.191];}
   if(slot===0&&k===1){hand[0]+=.032;hand[2]=-.153+s*.087;}
   if(gesture&&slot===0){
    el=[k*.268,hip+.279,-.148];
@@ -171,13 +172,14 @@ function pedestrianModel(person,phase,gesture,distant,slot=residents.indexOf(per
   garmentArm(m,[k*m.outfit.shoulder,hip+.394,.006],el,hand,style===2?0xebe4cc:person.coat,skin,style===2||style===4);
   m.material=0;
   const photographer=slot===0;
-  relaxedHand(m,hand,k,skin,photographer&&(gesture||k===1),gesture?(k===1?[0,1,0]:[0,.62,-.78]):[-k*.034,-1,-.13+.28*sweep]);
+  relaxedHand(m,hand,k,skin,slot===2&&k===1||photographer&&(gesture||k===1),gesture?(k===1?[0,1,0]:[0,.62,-.78]):[-k*.034,-1,-.13+.28*sweep]);
   if(photographer&&k===1)compactCamera(m,hand,gesture);
  }
  return m;
 }
 const poseCache=new Map(),walkCache=new Map();
 function animateWalker(m,id,p,slot=id){
+ Object.assign(p,clearRoute(p,"walk"+slot,p.time??elapsed));
  registerPerson(p.x,p.y,p.z,p.a);
  if(behindEye(p.x,p.z))return;
  const r=residents[id],distance=Math.hypot(p.x-me.x,p.z-me.z),far=distance>11,count=far?8:14;
@@ -207,26 +209,15 @@ function animateWalker(m,id,p,slot=id){
 function drawVillagers(m,t){
  drawDiners(m,t);
  const nearby=[];
- const night=period(life.time)==="noc";
+ const crowd=outsideActivity();
  for(let i=0;i<residents.length;i++){
-  if(life.time>=20&&life.time<23.5&&(i===3||i===4))continue;
-  if(night&&i!==1&&i!==2)continue;
+  if(crowd.fire&&(i===3||i===4))continue;
+  if([1,0,2,3,4,5][i]>=crowd.walk)continue;
   const p=pedestrianRoute(i,t);
   animateWalker(m,i,p);
   nearby.push({p,size:residents[i].height,distance:Math.hypot(me.x-p.x,me.z-p.z)});
-  if(i===2){
-   m.at(p.x,p.y,p.z,p.a);const w=Math.sin(p.gait*TAU*1.6)*p.stride;
-   m.oval(.69,.33,-.52,.106,.155,.30,0x927048,7);
-   m.oval(.68,.49,-.74,.112,.13,.13,0x927048,7);
-   m.oval(.68,.465,-.851,.067,.061,.087,0x816143,5);
-   for(const s of [-1,1]){
-    m.oval(.68+s*.103,.46,-.72,.037,.11,.057,0x684e39,5);
-    for(const f of [-1,1])m.pole([.69+s*.065,.28,-.52+f*.16],[.69+s*.07,.04,-.52+f*.16+w*s*f*.066],.041,.032,0x826044,5);
-   }
-   m.pole([.69,.38,-.27],[.69+Math.sin(t*5)*.06,.54,-.07],.042,.023,0x896744,5);
-   m.pole([.235,.86,-.035],[.49,.56,-.37],.012,.012,0x655b4c,4);
-   m.pole([.49,.56,-.37],[.68,.48,-.67],.012,.012,0x655b4c,4);
-  }
+  if(i===2)walkHound(m,p,t);
+ 
  }
  m.at(0,0,0);
  footContacts(nearby);

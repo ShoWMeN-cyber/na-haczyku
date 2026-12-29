@@ -40,10 +40,11 @@ ${faceShader}
 ${materialShader}
 varying float mat;
 uniform vec3 eye,ambient,fire,square;
+uniform vec4 hound,estate;
 uniform float mode,mirror;
-uniform vec2 resolution,actor;
+uniform vec2 resolution,actor,viewOrigin;
 uniform vec4 footprints[4],people[4];
-uniform sampler2D reflection,foliage,shadeMap;
+uniform sampler2D reflection,foliage,shadeMap,scenery;
 ${lightCommon}
 vec3 waterColor(float dist,vec3 v){
  vec2 p=wp.xz;
@@ -69,7 +70,7 @@ vec3 waterColor(float dist,vec3 v){
  vec3 n=normalize(vec3(slope.x,1.,slope.y));
  float facing=clamp(dot(n,v),0.,1.);
  float fresnel=.045+.94*pow(1.-facing,3.35);
- vec2 uv=gl_FragCoord.xy/resolution;
+ vec2 uv=(gl_FragCoord.xy-viewOrigin)/resolution;
  vec2 offset=slope*vec2(.29,.64)*(1.-.6*smoothstep(12.,65.,dist));
  vec3 refl=texture2D(reflection,clamp(uv+offset,vec2(.002),vec2(.998))).rgb;
  float shoal=smoothstep(.72,1.,wn.y);
@@ -212,7 +213,13 @@ void main(){
    c=skinDetail(wc)*ambient*(vec3(.535,.505,.50)+vec3(.57,.565,.55)*wrap*lighting+.089*n.y);
    c+=vec3(.04,.023,.019)*max(0.,-n.y)*lighting;
    c+=vec3(.084,.034,.018)*rim+vec3(.104,.085,.064)*spec*lighting;
-   c*=.991+.018*field((wp.xy+wp.zy)*410.);
+   if(roots.y>3.5){
+    vec2 fingerUV=vec2(roots.x,fract(roots.y*.5)*2.);
+    float pores=field(fingerUV*vec2(84.,119.));
+    float speckle=field(fingerUV*vec2(38.,55.));
+    c*=.961+.078*pores-.109*smoothstep(.868,.99,speckle);
+    c+=vec3(.078,.063,.056)*spec*(.4+weather.y)*lighting;
+   }else c*=.991+.018*field((wp.xy+wp.zy)*410.);
   }
   if(mat>9.5&&mat<10.5){
    vec3 r=reflect(-v,n);
@@ -228,7 +235,15 @@ void main(){
   if(mat>11.5&&mat<12.5)c*=1.-.21*climate.x;
   if(mat>5.5&&mat<6.5)c*=.91+.14*field((wp.xy+wp.zy)*300.);
   if(mat<3.5&&n.y>.52&&dist<17.){
-   float occlusion=0.;
+   vec2 dog=wp.xz-fire.xz-vec2(-2.9,-1.94);
+   vec2 along=vec2(dot(dog,vec2(.51,.86)),dot(dog,vec2(-.86,.51)));
+   float occlusion=.42*exp(-dot(along*along,vec2(38.,12.)));
+   vec2 dog2=wp.xz-hound.xy;
+   vec2 back=vec2(dot(dog2,hound.zw),dot(dog2,vec2(-hound.w,hound.z)));
+   occlusion+=.38*exp(-dot(back*back,vec2(42.,9.)));
+   vec2 road=wp.xz-estate.xy;
+   vec2 car=abs(vec2(dot(road,estate.zw),dot(road,vec2(-estate.w,estate.z))));
+   occlusion+=.54*(1.-smoothstep(.78,1.25,max(car.x,car.y*.46)));
    for(int i=0;i<4;i++){
     vec4 foot=footprints[i];
     vec3 dp=wp-foot.xyz;
@@ -264,19 +279,114 @@ void main(){
   }
   float ember=1.+.098*sin(clock*5.2)+.068*sin(clock*12.7);
   vec3 source=fire-wp;
-  c+=vec3(.85,.33,.083)*ember*(.31+.69*max(dot(normalize(source),n),0.))/(1.+dot(source,source)*.58);
+  c+=vec3(.85,.33,.083)*ember*(1.-daylight*.64)*(.31+.69*max(dot(normalize(source),n),0.))/(1.+dot(source,source)*.58);
   vec3 bulbs=square-wp;
   c+=vec3(.52,.28,.11)*(1.-daylight)*(.46+.54*max(dot(normalize(bulbs),n),0.))/(1.+dot(bulbs,bulbs)*.086);
-  if(mat>22.5&&mat<23.5){
-   vec2 sc=vec2(dot(wp,vec3(1.,.04,.81)),wp.y)*168.;
+  if(mat>31.5&&mat<37.5){
+   float u=roots.x,h=roots.y;
+   float flank=smoothstep(.15,.256,u)*(1.-smoothstep(.88,.995,u));
+   vec2 skin=vec2(u,h);
+   float flecks=field(skin*vec2(130.,42.));
+   vec2 sc=vec2(u*53.,h*10.6);
    sc.x+=.5*mod(floor(sc.y),2.);
-   float scales=1.-smoothstep(.38,.48,length(fract(sc)-.5));
-   float scaleShade=field(wp.xy*123.+wp.z*81.);
-   c=c*(.955+.045*scales+.094*(scaleShade-.5))+vec3(.18,.19,.17)*pow(abs(dot(n,v)),5.)*lighting*(.69+.31*scales);
-   c+=vec3(.19,.20,.21)*pow(max(0.,dot(n,normalize(sun+v))),32.)*lighting;
+   vec2 cell=fract(sc)-.5;
+   float arc=cell.x+.67*cell.y*cell.y;
+   float ridge=exp(-28.*abs(arc-.31));
+   float overlap=exp(-14.*abs(arc-.405));
+   float grain=.93+.13*flecks+.16*ridge-.23*overlap;
+   float shade=smoothstep(-.4,.87,h);
+   vec3 tint=mix(wc,vec3(.85,.835,.71),.71*smoothstep(.11,.87,-h))*(1.-.33*shade);
+   float marks=field(vec2(u*41.,h*9.));
+   if(abs(mat-33.)<.5||mat>36.5){
+    float band=cos((u+.014*h+.007*marks)*(mat<34.?56.:76.));
+    float bars=smoothstep(.16,.88,band)*smoothstep(-.53,.39,h+.16*marks)*flank;
+    tint*=1.-.59*bars;
+    if(mat<34.)tint*=vec3(1.05,1.08,.87);
+   }else if(abs(mat-34.)<.5){
+    tint=mix(tint,vec3(.81,.758,.44),.85*smoothstep(.64,.74,marks)*flank);
+   }else if(abs(mat-35.)<.5){
+    tint=mix(tint,vec3(.68,.33,.31),.42*exp(-abs(h)*5.));
+    tint*=1.-.85*smoothstep(.72,.79,flecks)*smoothstep(-.27,.1,h);
+   }else if(abs(mat-36.)<.5){
+    grain=.85+.27*marks;
+    tint*=.79+.41*field(skin*vec2(18.,4.));
+   }
+   float line=exp(-abs(h+.09-.04*sin(u*6.))*63.)*flank;
+   tint*=mix(1.,grain,flank)*(1.-line*.36);
+   vec3 halfRay=normalize(sun+v);
+   float sparkle=pow(max(0.,dot(n,halfRay)),45.);
+   c=tint*ambient*(diffuse+.077)+ambient*(.35*sparkle+.17*ridge*flank+.13*pow(1.-abs(dot(n,v)),2.));
   }
   if(mat>21.5&&mat<22.5)c=wc*(1.55-daylight*.8);
-  if(mat>3.5&&mat<4.5)c+=vec3(1.,.55,.18)*(.68+.32*sin(clock*4.+wp.x));
+  if(mat>25.5&&mat<26.5){
+   vec3 blend=pow(abs(n),vec3(4.));
+   blend/=max(.001,blend.x+blend.y+blend.z);
+   vec3 r=wp*1.14;
+   vec3 granite=surfaceTex(2.,r.zy)*blend.x+surfaceTex(2.,r.xz)*blend.y+surfaceTex(2.,r.xy)*blend.z;
+   float wet=max(weather.y,1.-smoothstep(.02,.23,wp.y));
+   float grit=field((wp.xz+wp.y*.65)*239.);
+   vec3 moss=vec3(.39,.454,.23)*smoothstep(.58,.8,field(wp.xz*4.7+wp.y)+grit*.12)*max(0.,n.y);
+   c=mix(granite*(wc*1.57+.14),moss,.34*length(moss))*ambient*diffuse*(.88+.32*grit)*(1.-wet*.34);
+   c+=.25*wet*pow(max(0.,dot(n,normalize(sun+v))),34.)*lighting;
+  }
+  if(mat>37.5&&mat<38.5){
+   vec3 cloth=surfaceTex(6.,roots*3.4);
+   float thread=field(roots*vec2(210.,650.));
+   c=wc*ambient*diffuse*(.43+.98*relief(cloth)+.32*thread)*(.98-.19*weather.y);
+   c+=.047*pow(1.-abs(dot(n,v)),2.)*ambient;
+  }
+  if(mat>38.5&&mat<39.5){
+   vec3 dir=reflect(-v,n);
+   float streak=field(roots*vec2(164.,1490.));
+   float etch=field(roots*vec2(1088.,131.));
+   float gloss=pow(max(0.,dot(n,normalize(sun+v))),67.)*lighting;
+   float lightBand=smoothstep(-.17,.23,dir.y);
+   c=wc*ambient*(.36+.24*streak+.17*etch+.58*lightBand);
+   c+=ambient*(.13*pow(1.-abs(dot(n,v)),3.)+.75*gloss+.07*pow(abs(sin(dir.y*7.)),12.));
+  }
+  if(mat>26.5&&mat<30.5){
+   float grain=field(roots*372.);
+   float wear=relief(surfaceTex(2.,roots*3.4));
+   float edge=pow(1.-abs(dot(n,v)),3.);
+   float sky=smoothstep(-.4,.58,reflect(-v,n).y);
+   float glint=pow(max(0.,dot(n,normalize(sun+v))),52.)*lighting;
+   if(mat<27.5){
+    // Baked enamel, chips and a thin layer of road dust.
+    c=wc*ambient*diffuse*(.83+.18*grain+.21*wear)+(.19*sky+.13*edge+.41*glint)*ambient;
+    float dirt=field(roots*12.)*.5+.5*field(roots*68.);
+    c=mix(c,vec3(.48,.39,.29)*ambient,.32*smoothstep(.46,.79,wear+.18*dirt));
+    c*=.93+.18*dirt+.038*sin(roots.y*292.);
+    c+=.11*ambient*edge*sky;
+   }else if(mat<28.5){
+    float grooves=abs(sin(roots.x*260.+abs(fract(roots.y*50.)-.5)*8.));
+    c=wc*ambient*diffuse*(.63+.29*grain+.35*grooves+.29*wear)+ambient*(.061*edge+.065*glint);
+   }else if(mat<29.5){
+    c=wc*ambient*(.39+.65*sky+.18*grain+.11*wear)+ambient*(.24*edge+.81*glint);
+   }else{
+    vec3 dir=reflect(-v,n);
+    vec3 pane=texture2D(scenery,vec2(.5+atan(dir.x,dir.z)/6.283,clamp(.66-.59*dir.y,.02,.94))).rgb;
+    float dust=field(roots*vec2(46.,9.));
+    c=mix(wc*ambient,pane*ambient,.36+.11*sky+.23*edge)*(.84+.17*grain+.13*dust)+.49*glint;
+    c+=.19*weather.y*smoothstep(.78,.89,field(roots*vec2(171.,82.)));
+   }
+  }
+  if(mat>24.5&&mat<25.5)c=mix(c,wc, .86);
+  if(mat>23.5&&mat<24.5){
+   vec2 coatUV=vec2(wp.x+wp.z*.67,wp.y+.37*wp.z);
+   float fur=.72*field(coatUV*vec2(395.,109.))+.28*field(coatUV*vec2(870.,272.));
+   c*=.81+fur*.41;
+   c+=vec3(.11,.087,.059)*pow(1.-abs(dot(v,n)),3.)*lighting;
+  }
+  if(mat>30.5&&mat<31.5){
+   vec2 straw=vec2(wp.x+wp.z*.58,wp.y+.09*sin(wp.x+wp.z));
+   c*=.39+.74*field(straw*vec2(23.,349.))+.67*field(straw*vec2(16.,87.));
+  }
+  if(mat>3.5&&mat<4.5){
+   vec2 p=vec2((wp.x+wp.z)*11.,wp.y*6.-clock*4.);
+   float hot=field(p*2.3)*.51+field(p)*.49;
+   float core=smoothstep(.22,.75,hot+.21*source.y);
+   c=mix(vec3(.94,.157,.028),vec3(1.34,.83,.195),core)+vec3(.31,.28,.14)*smoothstep(.59,.86,hot);
+  }
  }
  float mist=exp(-max(0.,wp.y)*.65)*smoothstep(8.,85.,dist)*(.065+.51*weather.z+.46*climate.z)*(.68+.32*field(wp.xz*.11+clock*.014));
  float air=1.-exp(-dist*dist*(.000028+.00025*weather.z*weather.z));

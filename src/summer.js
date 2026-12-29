@@ -107,7 +107,7 @@ function squarePage(){
  return row(L("Spożywczy „U Zosi”","Zosia’s groceries"),L("Woda, kanapki, konserwy","Water, sandwiches and tins"),btn(L("Zakupy","Groceries"),"open|grocer"))+
  row(L("Sklep wędkarski","Tackle shop"),L("Zanęta, podbierak i sprzęt","Groundbait, landing net and tackle"),btn(L("Sprzęt","Tackle"),"open|shop"))+
  row(L("Domek pod lipą","Linden cottage"),sheltered()?L("Masz klucz. Możesz odpocząć i schować ryby.","Your key opens a bed and fish storage."):L("Wynajem na 24 godziny lub zakup na stałe.","Rent for 24 hours or buy permanently."),btn(L("Domek","Cottage"),"open|cottage"))+
- row(L("Kombi z 1987 r.","1987 estate"),L("Klawisz C lub Telefon. W bagażniku przewieziesz 12 ryb.","Press C or use Phone. The boot carries 12 fish."),life.owned.includes("kombi")?btn(L("Bagażnik","Boot"),"open|boot"):btn("850 zł","buyEstate",life.cash<850))+
+ row(L("Kombi z 1987 r.","1987 estate"),L("Klawisz C lub Telefon. W bagażniku przewieziesz 12 ryb.","Press C or use Phone. The boot carries 12 fish."),life.owned.includes("kombi")?btn(L("Bagażnik","Boot"),"open|boot"):btn(zl(stock.kombi[2]),"buyEstate",life.cash<stock.kombi[2]))+
  row(L("Festyn w weekend","Weekend festival"),L("W soboty i niedziele od 18:00. Kiełbasa z ogniska kosztuje 6 zł.","Saturdays and Sundays from 6 pm. A grilled sausage costs 6 zł."),btn(L("Zjedz","Eat"),"festival",life.cash<6||!weekend()||life.time<18));
 }
 function locker(type){
@@ -134,7 +134,7 @@ function kitPanel(){
  const s=life.summer;
  return '<h3>'+L("Metoda połowu","Fishing method")+'</h3>'+'<div class="chips">'+Object.entries(methods).map(([id,name])=>btn(name,"method|"+id,id==="spin"&&!life.owned.includes("błystka"),id===s.method?"on":"")).join("")+"</div>"+
  (!life.owned.includes("błystka")?"<small>"+L("Do spinningu kup błystkę u rybaka lub na placu.","Buy a spinner at the fisher's house or in the square to unlock spinning.")+"</small>":"")+
- '<p>'+[L("Czekaj na zanurzenie spławika.","Wait for the float to dip."),L("Ciężarek na dnie. Zatnij, gdy drgnie szczytówka.","A sinker on the bed. Strike when the rod tip twitches."),L("Przytrzymaj zwijanie, by prowadzić błystkę. Zatnij po szarpnięciu.","Hold to retrieve the spinner. Strike on a tug.")][Object.keys(methods).indexOf(s.method)]+'</p>'+
+ '<p>'+[L("Po rzucie dotknij podglądu lub naciśnij Z, aby zmienić zbliżenie. Zatnij, gdy spławik zniknie pod wodą.","Tap the float view or press Z to zoom. Strike when the float goes under."),L("Ciężarek na dnie. Zatnij, gdy drgnie szczytówka.","A sinker on the bed. Strike when the rod tip twitches."),L("Przytrzymaj zwijanie, by prowadzić błystkę. Zatnij po szarpnięciu.","Hold to retrieve the spinner. Strike on a tug.")][Object.keys(methods).indexOf(s.method)]+'</p>'+
  row(L("Zanęta","Groundbait")+" × "+s.feed,L("Skraca oczekiwanie i wabi legendarne ryby.","Shortens the wait and attracts legends."),btn(s.primed?L("Odłóż","Put back"):L("Na kolejny rzut","Next cast"),"prime",!s.feed&&!s.primed))+
  row(L("Hamulec","Drag"),L("Mocniejszy hamulec szybciej napina żyłkę. Zmienisz go także w trakcie holu.","Tighter drag builds tension faster. Adjustable during the fight."),btn("−","drag|−")+s.drag+"%"+btn("+","drag|+"))+
  '<h3>'+L("Przynęta","Bait")+'</h3>';
@@ -188,7 +188,7 @@ function summerAction(op,id){
  case "water":if(where==="grocer"&&pay(3))s.water++;break;
  case "sipWater":if(s.water&&s.thirst>=1){s.water--;s.thirst=Math.max(0,s.thirst-55);}break;
  case "warm":if(where==="camp"||where==="cottage"&&sheltered()){passTime(.25);s.temp=36.7;s.wet=0;}break;
- case "buyEstate":if(where==="town"&&!life.owned.includes("kombi")&&pay(850))life.owned.push("kombi");break;
+ case "buyEstate":if(where==="town"&&!life.owned.includes("kombi")&&pay(stock.kombi[2])){s.parked={...streetCar(),lake:life.lake};life.owned.push("kombi");}break;
  case "lease":if(where==="cottage"&&!sheltered()&&pay(35))s.houses[life.lake]=timeAt()+24;break;
  case "buyHouse":if(where==="cottage"&&housing()!=="owned"&&pay(650))s.houses[life.lake]="owned";break;
  case "pack":case "unpack":{
@@ -208,8 +208,8 @@ function summerAction(op,id){
   }break;
  case "pose":if(where==="catch"&&latest){closeBook();trophy=latest;sceneTick=-1;updateHUD();}return true;
  case "stowFish":trophy=null;sceneTick=-1;updateHUD();return true;
- case "net":if(phase==="fight"&&cast.progress>=.82&&life.owned.includes("net")){cast.netted=true;held=false;cast.netAge=0;}return true;
- case "free":if(cast?.snagged){cast.snagged=false;cast.age=.56;cast.snagAge=0;sound.play("water");}return true;
+ case "net":if(phase==="fight"&&!cast.netted&&cast.progress>=.82&&life.owned.includes("net")){cast.netted=true;held=false;cast.netAge=0;updateHUD();}return true;
+ case "free":if(cast?.snagged){cast.snagged=false;cast.snagAge=0;sound.play("water");updateHUD();}return true;
  default:return false;
  }
  save();if(book.open)drawBook();updateHUD();return true;

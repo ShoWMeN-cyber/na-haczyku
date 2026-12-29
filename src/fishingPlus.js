@@ -1,4 +1,36 @@
-let trophy=null;
+let trophy=null,zoomFloat=false;
+function floatVisible(){
+ return !inMenu&&!book.open&&cast?.method==="float"&&(phase==="wait"||phase==="bite");
+}
+function floatHUD(){
+ const b=$("floatView");
+ const visible=floatVisible();
+ if(b.hidden!==!visible)sceneTick=-1;
+ b.hidden=!visible;
+ $("pad").hidden=phase!=="idle";
+ if(b.hidden)return;
+ const bite=phase==="bite";
+ b.classList.toggle("biting",bite);b.setAttribute("aria-pressed",String(zoomFloat));
+ b.setAttribute("aria-label",L("Zmień zbliżenie spławika","Change float zoom"));
+ $("floatLabel").textContent=bite?L("Zatnij!","Strike!"):L("Spławik","Float");
+ $("floatZoom").textContent=(cv.clientWidth>610?"Z · ":"")+(zoomFloat?"−":"+");
+}
+function toggleFloatZoom(){
+ if(floatVisible()){zoomFloat=!zoomFloat;floatHUD();sceneTick=-1;cv.focus({preventScroll:true});}
+}
+$("floatView").onclick=toggleFloatZoom;
+function bobber(m,x,y,z,t){
+ const tilt=.066*Math.sin(t*2.7)+(phase==="bite"?.42:0);
+ const point=u=>[x+tilt*u,y+u,z];
+ m.oval(x,y,z,.041,.092,.041,0x432416,12);
+ for(const [a,b,r,col] of [[-.11,-.032,.014,0x16190f],[.016,.052,.04,0xf78e21],[.052,.075,.031,0x251d1a],[.07,.145,.013,0xfff9d7],[.145,.168,.013,0x111712],[.168,.218,.014,0xf9eb57],[.218,.241,.014,0x191a14],[.241,.346,.016,0xff4012]]){
+  m.material=col===0xff4012||col===0xf9eb57?25:0;
+  m.pole(point(a),point(b),r,r,col,12);
+ }
+ m.material=0;
+ return point(.015);
+}
+
 function chooseRig(c){
  const s=life.summer,method=s.method,feed=s.primed&&s.feed>0;
  c.method=method;c.retrieve=0;
@@ -23,7 +55,7 @@ function rigTick(dt){
   c.snag=false;c.snagged=true;c.snagAge=0;held=false;updateHUD();
  }
  if(c.snagged){
-  c.snagAge+=dt;
+  c.snagAge+=dt;c.age-=dt;
   if(c.snagAge>5.5){say(L("Zaczep zerwał żyłkę.","Your line broke on a snag."));resetCast();updateHUD();}
   return true;
  }
@@ -36,13 +68,15 @@ function rigTick(dt){
 }
 $("dragSet").oninput=e=>{life.summer.drag=Number(e.target.value);updateHUD();};
 function updateSummerHUD(){
+ floatHUD();
  const s=life.summer,b=$("specialAction"),c=$("cast"),label=c.firstElementChild;
  $("dragBar").hidden=phase!=="fight"||!!cast?.netted;
  $("dragSet").value=s.drag;$("dragValue").textContent=s.drag+"%";
  const voice=chatter(elapsed);
- $("nearTalk").hidden=!voice||elapsed%5>3.32||trophy!==null;
+ $("nearTalk").hidden=phase!=="idle"||!voice||elapsed%5>3.32||trophy!==null;
  if(voice)$("nearTalk").textContent=voice.name+" · "+voice.text;
  b.hidden=true;
+ if(phase==="bite"||phase==="fight")$("toggleRod").hidden=true;
  if(me.driving||trophy){
   for(const id of ["rangeLabel","toggleRod","ride","lesson","cast","interact","destination"])$(id).hidden=true;
   b.hidden=false;b.dataset.do=trophy?"stowFish":"drive";
@@ -52,11 +86,17 @@ function updateSummerHUD(){
  }else if(phase==="idle"){
   if(!c.disabled&&s.method!=="float")label.textContent=ui(s.method==="bottom"?"Zarzuć gruntówkę":"Zarzuć błystkę");
   if(!me.room&&Math.max(s.hunger,s.thirst)>78)$("location").textContent+=" · "+(s.thirst>78?L("Pij wodę","Drink water"):L("Zjedz coś","Eat food"));
+ }else if(cast?.netted){
+  c.hidden=true;$("fishStatus").textContent=L("Ryba w podbieraku","Fish in net");
+  $("fightProgress").textContent="";$("fightInfo").querySelector(".tension").hidden=true;
+ }else if(phase==="bite"&&cast.method==="spin"){
+  $("fightProgress").textContent=L("Puść i naciśnij ponownie, żeby zaciąć.","Release and press again to strike.");
  }else if(cast?.snagged){
   label.textContent=L("Odczep","Free line");$("fishStatus").textContent=L("Zaczep!","Snag!");$("fightProgress").textContent="";
  }else if(phase==="wait"&&cast.method==="bottom")$("fishStatus").textContent=L("Obserwuj szczytówkę","Watch the rod tip");
  else if(phase==="wait"&&cast.method==="spin"){
-  label.textContent=L("Przytrzymaj i prowadź","Hold to retrieve");$("fishStatus").textContent=L("Prowadź błystkę","Retrieve spinner");
+  label.textContent=held?L("Prowadzisz błystkę","Retrieving"):L("Przytrzymaj i prowadź","Hold to retrieve");
+  $("fightProgress").textContent=Math.round((1-cast.retrieve)*Math.hypot(me.x-cast.x,me.z-cast.z))+" m";$("fishStatus").textContent=L("Prowadź błystkę","Retrieve spinner");
   b.hidden=false;b.dataset.do="cancelSpin";b.textContent=L("Zakończ rzut","Cancel cast");$("toggleRod").hidden=true;
  }else if(phase==="fight"&&cast.progress>=.82&&life.owned.includes("net")){
   b.hidden=!!cast.netted;b.dataset.do="net";b.textContent=L("Użyj podbieraka · N","Use net · N");
@@ -75,6 +115,21 @@ function netMesh(m,c,coat){
  m.pole(add(grip,mul(axis,-.22)),ring(Math.PI/2,1),.021,.012,0x836039,9);
  fishingHand(m,grip,axis,[-1,0,0],[0,1,0],coat,true);
 }
+// Skin coordinates are local to the fish. The markings stay aligned when
+// the fish turns in the water, moves onto the palms, or the camera pans.
+function fishSkin(id){
+ return id==="okon"?33:id==="szczupak"?34:["pstrag","pstragPot","lipien"].includes(id)?35:
+  ["sum","wegorz","mietus"].includes(id)?36:["sandacz","bersz"].includes(id)?37:32;
+}
+function scaleUV(m,start,id,coord){
+ const skin=fishSkin(id),data=m.data;
+ for(let j=start;j<data.length;j+=9){
+  const [u,v]=coord(data[j],data[j+1],data[j+2]);
+  data[j+6]=2*skin+data[j+6]%2;
+  data[j+7]+=2*Math.round(sat(u)*1024);
+  data[j+8]+=2*Math.round((sat(v,-1,1)+1)*512);
+ }
+}
 // A dedicated fish mesh lies across the player's palms in camera space.
 function showFish(m,e,coat,aspect,t){
  const slim=["wegorz","szczupak","sandacz","sum","sielawa","ukleja","bolen"].includes(e.id);
@@ -84,12 +139,13 @@ function showFish(m,e,coat,aspect,t){
  const fin=red?0xb66039:0x887753,point=(u,v,w)=>[u*scale,y+v*h,z+w*h*.56];
  const stations=[[-.417,.075],[-.385,.31],[-.318,.61],[-.25,.84],[-.14,.988],[0,1],[.12,.81],[.22,.55],[.29,.29],[.33,.217],[.355,.19]];
  const body=stations.map(([x,r])=>({center:point(x,0,0),u:[0,h*r,0],v:[0,0,h*r*.55]}));
- m.material=23;const start=m.data.length;loft(m,body,C,26);
+ m.material=0;const start=m.data.length;loft(m,body,C,26);
  for(let i=start;i<m.data.length;i+=9){
-  const u=(m.data[i+1]-y)/h,x=m.data[i]/scale;
-  const stripe=e.id==="okon"&&x>-.21?1-.41*sat(u+.61)*Math.max(0,Math.cos(x*81))**3:1;
-  for(let j=0;j<3;j++)m.data[i+6+j]=(j?0:46)+lerp(hex(C)[j]*(1-.47*sat(u))*stripe,[.87,.835,.734][j],sat(-u*1.27));
+  const u=(m.data[i+1]-y)/h;
+  const stripe=1-.12*sat(u+.38);
+  for(let j=0;j<3;j++)m.data[i+6+j]=lerp(hex(C)[j]*(1-.47*sat(u))*stripe,[.87,.835,.734][j],sat(-u*1.27));
  }
+ scaleUV(m,start,e.id,(X,Y)=>[(X/scale+.417)/.772,(Y-y)/h]);
  m.material=0;
  const fan=(a,b,c)=>{
   m.tri(point(...a),point(...b),point(...c),fin);
@@ -105,21 +161,58 @@ function showFish(m,e,coat,aspect,t){
   const g=i=>point(-.23-.05*(i/6)**2,i/8,.875*Math.cos(i*.16));
   m.pole(g(j),g(j+1),.0025,.0017,0x604c31);
  }
- for(const k of [-1,1]){
-  const x=(k<0?-.188:.218)*scale,base=y-h*(k<0?.76:.52),wrist=[x+k*.031,base-.059,z+.107];
-  m.material=6;
-  curvedLimb(m,[[[x+k*.28,-.48,z+.48],.094],[[x+k*.057,base-.112,z+.193],.073],[wrist,.05]],coat,16,[1,0,0]);
-  m.material=5;
-  curvedLimb(m,[[wrist,.04,.04],[[x+.014*k,base-.025,z+.087],.034,.046],[[x,base-.012,z+.058],.027,.049],[[x,base-.005,z+.033],.014,.042]],0xc38b6d,16,[1,0,0]);
-  curvedLimb(m,[[[x-k*.022,base-.036,z+.076],.021],[[x-k*.042,base-.02,z+.051],.018],[[x-k*.065,base+.008,z+.029],.015],[[x-k*.081,base+.028,z+.01],.011]],0xc48e70,12,[1,0,0]);
-  for(let j=0;j<4;j++){
-   const X=x+(j-1.5)*.021,len=[.069,.082,.074,.055][k>0?j:3-j];
-   const skinZ=z+h*(k<0?.50:.33);
-   const p=[[X,base-.024,z+.075],[X-.003*k,base+.009,skinZ+.024],[X-.009*k,base+len*.59,skinZ+.016],[X-.017*k,base+len,skinZ+.006],[X-.021*k,base+len+.006,skinZ-.001]];
-   curvedLimb(m,p.map((a,i)=>[a,[.014,.012,.011,.009,.003][i]]),0xc99375,10,[1,0,0]);
-   nailBed(m,add(p[2],[0,.008,.01]),add(p[3],[0,0,.009]),[0,0,1],.005,0xe3b19c);
-  }
-  m.material=0;
- }
+ // Sample the same cross sections used by the fish body at each finger.
+ const belly=x=>{
+  const u=x/scale,j=stations.findIndex(([a])=>a>=u);
+  const [a,r]=stations[j-1],[b,s]=stations[j];
+  return h*lerp(r,s,(u-a)/(b-a));
+ };
+ for(const k of [-1,1])supportFish(m,coat,(k<0?-.177:.219)*scale,y,z,k,belly);
 }
-
+function supportFish(m,coat,x,y,z,k,belly){
+ const old=m.material,H=belly(x),base=y-H;
+ const slope=(belly(x-.04)-belly(x+.04))/.08;
+ const wrist=[x+k*.037,base-.068,z+.064];
+ playerSleeve(m,[x+k*.28,base-.361,z+.432],wrist,coat,[1,0,0]);
+ const rows=[[.044,-.086,.081,.028,.02,.72],[.037,-.068,.064,.031,.023,.8],
+  [.03,-.056,.049,.032,.024,.98],[.021,-.044,.036,.035,.025,1],
+  [.014,-.034,.024,.039,.025,1],[.008,-.026,.018,.042,.024,1],
+  [.004,-.019,.013,.043,.023,.97],[.001,-.012,.011,.043,.022,.93],
+  [0,-.006,.011,.042,.02,.88],[0,.001,.012,.041,.016,.79],
+  [0,.006,.013,.04,.008,.68],[0,.008,.014,.038,.001,.56]];
+ const n=32;
+ loft(m,rows.map(([dx,dy,dz,w,d,shade],i)=>{
+  const t=i/(rows.length-1),f=easeWalk(t/.84);
+  const center=[x+k*dx,base+dy,z+dz];
+  const outline=Array.from({length:n},(_,j)=>{
+   const a=j*TAU/n,u=Math.cos(a),v=Math.sin(a);
+   const bone=.0018*f*Math.cos(13.45*u+1.84*k)*Math.max(0,v);
+   return add(center,[u*w,slope*w*u*f+.006*v*(1-f),d*v+bone+.003*f*u*u]);
+  });
+  return {center,outline,shade,handPart:1};
+ }),handTone,n);
+ // The opposed thumb rests against the far flank.
+ const thumb=handCurve([[.006,-.047,.031],[-.016,-.036,.016],[-.031,-.024,-.007],[-.04,-.006,-.025],
+  [-.046,.01,-.036],[-.05,.026,-.044],[-.052,.041,-.052]].map(([u,v,w])=>{
+   const X=x+k*u;
+   return [X,y-belly(X)+v,z+w*(.57+3.1*H)];
+  }));
+ playerDigit(m,thumb,()=>[-k*.64,0,-1],.0145,.65,true);
+ for(let i=0;i<4;i++){
+  const r=[.0106,.0109,.0101,.0089][i],X=x+k*[-.0314,-.01,.011,.0301][i];
+  const len=[.075,.082,.074,.058][i],drift=k*[-.009,-.005,-.002,.0008][i];
+  const path=handCurve([0,.14,.29,.43,.57,.72,.86,1].map(t=>{
+   const pos=X+drift*t*t,height=belly(pos);
+   const theta=Math.min(2.21,t*len/(.014+.59*H));
+   const rise=(height+r)*(1-Math.cos(theta));
+   const tail=Math.max(0,t*len-2.21*(.014+.59*H));
+   return [pos,y-height+rise-.006+.004*t+tail*.54,
+    z+(.55*height+r)*Math.sin(theta)+.019*(1-easeWalk(t/.53))+.006*t-tail*.55];
+  }));
+  playerDigit(m,path,t=>{
+   const angle=Math.min(2.21,t*len/(.014+.59*H));
+   return [0,-Math.cos(angle),Math.sin(angle)];
+  },r,.74);
+ }
+ m.material=old;
+}

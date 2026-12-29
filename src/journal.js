@@ -8,7 +8,7 @@ function openBook(k){
  releaseMouse();
  if(!titles[k])return;
  if(!book.open){keys.clear();held=false;resetStick();book.showModal();}
- where=k;sceneTick=-1;drawBook();
+ where=k;floatHUD();sceneTick=-1;drawBook();
 }
 function closeBook(){if(book.open)book.close();where="";keys.clear();held=false;if(inMenu)showMenu();else cv.focus({preventScroll:true});updateHUD();}
 function drawBook(){
@@ -75,6 +75,11 @@ function drawBook(){
   for(const id of mapPlaces){
    const p=v[id],blocked=me.aboard||phase!=="idle",named=["restaurant","home","town"].includes(id);
    html+=row((mapPlaces.indexOf(id)+1)+". "+p.label,(id==="home"?"Dom rybaka · ":id==="restaurant"?"Restauracja · ":id==="town"?"Osada · "+villageEvent()+" · ":"")+"Około "+Math.round(Math.hypot(me.x-p.x,me.z-p.z))+" m",(named?btn("Prowadź pieszo","route|"+id,blocked):"")+btn("Przejdź","go|"+id,blocked));
+  }
+  html+="<h3>"+L("Kładki w trzcinach","Reed jetties")+"</h3>";
+  for(const site of reedDocks()){
+   const p=site.at(site.end);
+   html+=row("ABCD"[site.i]+" · "+reedName(site),Math.round(Math.hypot(me.x-p.x,me.z-p.z))+" m",btn("Przejdź","go|"+site.id,me.aboard||phase!=="idle"));
   }
   const marked=markedReport();if(marked)html+=row("Wskazówka ze stolika",fish[marked.id][0]+" · "+marked.spot+" · "+marked.period);
   html+="<h3>Na spacer lub rower</h3>"+row(trailNames[life.lake],"Z placu wyjedź na wschód. Szlak ze słupkami okrąża jezioro i wraca do tej samej drogi.");

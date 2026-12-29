@@ -65,7 +65,11 @@ function townPeople(m,t){
  if(night){for(let i=0;i<6;i++){const [x,z]=plazaLots[i],k=z>0?-1:1;
   m.at(p.x+x,p.y,p.z+z);m.box((k<0?1:-1)*(4.2+i%3*.45)*.28,1.20,k*((3.4+i%2*.45)*.51+.10),.60,.58,.018,0xf3c285);}}
  if(life.time<5){m.at(0,0,0);return;}
- for(let i=0;i<6;i++){
+ const present=outsideActivity();
+ if(weatherAt().rain>.12&&!night){
+  m.at(p.x+4.2,p.y,p.z-4.2);m.material=3;m.box(0,.84,0,.54,.34,.45,0x876441);m.material=0;
+ }
+ for(let i=0;i<present.square;i++){
   const r=residents[i],a=t*(dance?.73:.075)+i*2.28;
   let x,z,heading,gait,stride;
   if(dance&&i<4){

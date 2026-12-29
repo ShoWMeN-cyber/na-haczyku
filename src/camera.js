@@ -31,7 +31,12 @@ function eyeCamera(){
  return {eye,target:add(eye,dir),fov:aspect<.8?1.25:1.04};
 }
 // Work in camera space so the hand, reel, line guides and tip stay aligned at every pitch.
-let stillGrip=null;
+let reelEffort=0,heldFishPose=null;
+function advanceCrank(dt){
+ const winding=held&&!cast?.snagged&&!cast?.netted&&(phase==="fight"||phase==="wait"&&cast.method==="spin");
+ reelEffort=lerp(reelEffort,winding?1:0,1-Math.exp(-dt*12));
+ if(winding)crankRotation=(crankRotation+dt*7.6*stat("reel"))%TAU;
+}
 function handTackle(scene,t){
  const {eye,target}=eyeCamera(),forward=norm(sub(target,eye)),right=norm(cross(forward,[0,1,0])),up=cross(right,forward);
  const aspect=cv.clientWidth/cv.clientHeight||1,side=sat(aspect*.84,.44,1);
@@ -39,30 +44,46 @@ function handTackle(scene,t){
  const local=new Geometry(),coat=stat("coat");
  const vector=(x,y,z)=>[0,1,2].map(j=>x*right[j]+y*up[j]-z*forward[j]);
  const toWorld=p=>add(eye,vector(...p));
- const grip=(compact?.245:.286)*side;
+ const grip=(compact?.245:.273)*side;
+ const rodOffset=compact?.014:.042;
  const throwLift=phase==="throw"?Math.sin(Math.PI*sat(cast.age/.54)):0;
  const fight=phase==="fight",pull=fight?cast.tension*(.76+.19*Math.sqrt(cast.fish.mass)):phase==="bite"?.18+.15*Math.sin(t*23):0;
- const rise=(compact?.066:.029)+.007*Math.sin(t*1.58)+.086*throwLift+.044*pull;
+ const rise=(compact?.083:.051)+.007*Math.sin(t*1.58)+.086*throwLift+.044*pull;
 
  const tube=(a,b,r,c)=>local.pole(a,b,r,r,c,8);
  let tip;
- if(trophy){showFish(local,trophy,coat,aspect,t);}
+ if(!trophy)heldFishPose=null;
+ if(trophy){
+  const key=[trophy.id,trophy.mass,coat,aspect].join("/");
+  if(heldFishPose?.key!==key){
+   const fishMesh=new Geometry();
+   showFish(fishMesh,trophy,coat,aspect,0);
+   heldFishPose={key,data:new Float32Array(fishMesh.data)};
+  }
+  local.instance(heldFishPose,0,.004*Math.sin(t*1.65),0,0);
+ }
  else if(me.driving){dashboard(local,coat);}
  else if(me.cycling){
   const width=.26*side,y=-.252,z=-.61;
-  local.material=10;
+  local.material=29;
   tube([-width,y,z],[width,y,z],.014,0xa2aca6);
   tube([0,y,z],[0,-.59,-.76],.02,0x69716c);
   tube([-.026,y,z],[.026,y,z],.025,0x424742);
   for(const k of [-1,1]){
    const x=k*width,p=[x,y,z],clamp=x-k*.073;
+   local.material=28;
    tube([clamp,y,z],[x+k*.078,y,z],.026,0x242923);
+   for(let j=0;j<15;j++){
+    const d=k*(j-7)*.0096;
+    tube([x+d,y,z],[x+d+.002,y,z],.027,0x414039);
+   }
+   local.material=29;
    for(const a of [-.072,.075])tube([x+k*a,y,z],[x+k*(a+.007),y,z],.028,0x878e83);
    tube([clamp,y,z],[clamp,y-.014,z-.068],.013,0x363a36);
    tube([clamp,y-.014,z-.068],[x+.053*k,y-.022,z-.078],.007,0xbcc0bc);
    const cable=u=>[clamp*(1-u)-.039*k*u,y-.196*u*u,z-.055-.125*Math.sin(Math.PI*u)];
    for(let j=0;j<12;j++)tube(cable(j/12),cable((j+1)/12),.003,0x20231e);
-   fishingHand(local,p,[-k,0,0],[0,1,0],[0,0,1],coat,false,k);
+   local.material=0;fishingHand(local,p,[-k,0,0],[0,1,0],[0,0,1],coat,false,k);
   }
  }else{
   const stem=u=>[grip+.24*u*side,-.206+rise+(.54+throwLift*.95+.38*pull)*u-.105*u*u-pull*.63*u*u*u,-.56-2.85*u];
@@ -96,42 +117,72 @@ function handTackle(scene,t){
     }
    }
   }
-  tip=toWorld(stem(1));
+  tip=toWorld(add(stem(1),[0,0,rodOffset]));
   const shaft=norm(sub(stem(.02),stem(0))),across=norm(cross(shaft,[0,1,0]));
-  if(!throwLift&&!pull){
-   const key=coat+"/"+side;
-   if(stillGrip?.key!==key){
-    const hand=new Geometry();fishingHand(hand,[0,0,0],shaft,across,cross(across,shaft),coat);
-    stillGrip={key,data:new Float32Array(hand.data)};
-   }
-   local.instance(stillGrip,...stem(0),0);
-  }else fishingHand(local,stem(0),shaft,across,cross(across,shaft),coat,false,0,sat(pull+throwLift*.32));
+  const pressure=fight?sat(.15+.53*pull+.32*reelEffort):phase==="bite"?sat(.37+pull):.17+.115*Math.sin(t*2.42)+.22*reelEffort;
+  const open=phase==="throw"?easeWalk((cast.age-.09)/.14)*(1-easeWalk((cast.age-.29)/.22)):0;
+  fishingHand(local,stem(0),shaft,across,cross(across,shaft),coat,false,0,pressure,open);
   const reel=[grip,-.286+rise,-.674],gold=life.gear.reel==="wicher"?0xc49044:0x969d98;
-  local.material=10;
+  local.material=39;
   tube(stem(.04),reel,.012,0x323d39);
-  local.oval(...reel,.051,.056,.075,0x343e3b,14);
+  local.oval(...reel,.051,.056,.075,0x343e3b,24);
+  // Knurled rear drag cap, inset medallion and the screw heads on the gearbox.
+  const cap=add(reel,[0,0,.056]);
+  const drum=(z,len,r,col)=>local.pole(add(cap,[0,0,z]),add(cap,[0,0,z+len]),r,r,col,26);
+  drum(-.011,.012,.043,0x282e2a);drum(.001,.003,.042,gold);
+  drum(.004,.008,.038,0x4c5352);drum(.012,.002,.037,0xb5a375);
+  drum(.014,.007,.034,0x242f31);drum(.021,.002,.028,gold);drum(.023,.002,.025,0x303d3b);
+  for(let i=0;i<24;i++){
+   const a=TAU*i/24;
+   const notch=z=>add(cap,[.034*Math.cos(a),.034*Math.sin(a),z]);
+   tube(notch(.015),notch(.021),.0014,0x8c9188);
+  }
+  for(const k of [-1,1]){
+   const at=add(cap,[.012*k,0,.025]);
+   local.pole(at,add(at,[0,0,.001]),.004,.004,0xbbbaab,9);
+   tube(add(at,[-.002,-.001,.0012]),add(at,[.002,.001,.0012]),.0007,0x313730);
+  }
+  for(let i=-1;i<=1;i++)tube(add(cap,[-.003,.009+i*.003,.025]),add(cap,[.005,.014+i*.003,.025]),.0008,0xe2bc75);
+  local.material=39;
+  const rotor=crankRotation*4;
   for(let j=0;j<20;j++){
-   const loop=u=>[grip+.06*Math.cos(u),reel[1]+.06*Math.sin(u),-.74-.08*Math.sin(u)];
+   const loop=u=>[grip+.062*Math.cos(u+rotor),reel[1]+.062*Math.sin(u+rotor),-.738-.088*Math.sin(u)];
+   if(j===0||j===19){
+    const foot=loop(j===0?0:Math.PI);
+    tube(foot,[grip,reel[1],-.718],.008,0x535c55);
+    local.oval(...foot,.009,.009,.009,gold,8);
+   }
    tube(loop(j*Math.PI/20),loop((j+1)*Math.PI/20),.003,0xdfd7bd);
   }
   for(const [z,r,c] of [[-.742,.052,gold],[-.757,.046,0x979e79],[-.789,.052,gold]]){
-   tube([grip,reel[1],z],[grip,reel[1],z-.023],r,c);
+   local.pole([grip,reel[1],z],[grip,reel[1],z-.023],r,r,c,28);
   }
   for(let i=0;i<9;i++){
    const z=-.762-.003*i;
-   tube([grip,reel[1],z],[grip,reel[1],z-.0016],.047,0xbbbb9f);
+   local.pole([grip,reel[1],z],[grip,reel[1],z-.0016],.047,.047,0xbbbb9f,22);
   }
   const theta=crankRotation,hub=add(reel,[-.068,0,0]),handle=add(hub,[-.055,Math.cos(theta)*.049,Math.sin(theta)*.049]);
   tube(reel,hub,.01,gold);tube(hub,handle,.009,gold);
   tube(handle,add(handle,[-.052,0,0]),.016,0x2d3530);
-  local.material=0;
+  local.material=8;
+  const woodStart=local.data.length;
   curvedLimb(local,[[add(handle,[-.014,0,0]),.014],[add(handle,[-.025,0,0]),.019],
    [add(handle,[-.049,0,0]),.021],[add(handle,[-.063,0,0]),.017],
    [add(handle,[-.068,0,0]),.009],[add(handle,[-.069,0,0]),.001]],0x805334,18);
-  if(fight&&life.owned.includes("net")&&cast.progress>=.82){netMesh(local,cast,coat);}
-  else if(fight||phase==="wait"&&cast.method==="spin"){
-   reelHand(local,add(handle,[-.042,0,0]),coat,theta);
+  for(let j=woodStart;j<local.data.length;j+=9){
+   local.data[j+6]=16.5+(local.data[j]-handle[0])*7;
+   local.data[j+7]=.5+(local.data[j+1]-handle[1])*13+(local.data[j+2]-handle[2])*4;
+   local.data[j+8]=.72;
   }
+  local.material=39;
+  local.pole(add(handle,[-.019,0,0]),add(handle,[-.022,0,0]),.019,.019,gold,16);
+  local.material=0;
+  if(fight&&cast.netted){netMesh(local,cast,coat);}
+  else if(fight||(phase==="wait"||phase==="bite")&&cast.method==="spin"){
+   const reach=cast.method==="spin"?easeWalk((cast.age-.51)/.28):easeWalk((cast.fightAge??1)/.25);
+   if(reach>0)reelHand(local,add(handle,[-.042,0,0]),coat,theta,reelEffort,reach);
+  }
+  for(let i=2;i<local.data.length;i+=9)local.data[i]+=rodOffset;
  }
  const data=local.data;
  for(let j=0;j<data.length;j+=9){
