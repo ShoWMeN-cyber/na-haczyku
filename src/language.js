@@ -91,7 +91,7 @@ Zarzuć wędkę|Cast your line
 SPACJA|SPACE
 Odległość rzutu|Casting distance
 ruch|move
-lub przeciągnij widok|or drag to look around
+lub ruch myszy|or move the mouse
 Drążek ruchu|Movement joystick
 Rozmowa przy stoliku|Table conversation
 Menu główne|Main menu
@@ -417,7 +417,8 @@ Wiosłowanie i hol męczą. W restauracji kupisz kanapkę, puszkę fasolki lub r
 Sen i sąsiedzi|Sleep and neighbours
 W namiocie i w domu rybaka wybierz godzinę pobudki. Inne gatunki żerują o świcie (5–10), w dzień (10–17), wieczorem (17–21) i nocą (21–5). Żaglówki oraz łodzie miejscowych mają własne trasy. Omiń je podczas pływania.|Choose a wake-up time in the tent or cottage. Different fish feed at dawn (05–10), by day (10–17), in the evening (17–21) and at night (21–05). Give way to the sailboats and local anglers on the water.
 — chodzenie. Na łodzi W i S sterują prędkością, A i D skręcają.|— walk. In a boat, W and S change speed, A and D steer.
-Przeciąganie widoku lub strzałki|Drag the view or use the arrow keys
+Ruch myszy lub strzałki|Move the mouse or use the arrow keys
+Przytrzymaj Alt, żeby używać kursora bez obracania widoku. L włącza swobodne rozglądanie się bez granic ekranu, Esc zwalnia kursor.|Hold Alt to move the cursor without turning. Press L for unrestricted mouse look, Esc to release the cursor.
 — obrót kamery.|— look around.
 Spacja|Space
 — rzut, zacięcie lub przytrzymanie do holu.|— cast, strike or hold to reel in.
@@ -503,3 +504,10 @@ Na spacer lub rower|Walking and cycling
 Z placu wyjedź na wschód. Szlak ze słupkami okrąża jezioro i wraca do tej samej drogi.|Head east from the village square. Follow the waymarked trail around the lake and back to the same road.
 Na telefonie dotknij „Schowaj wędkę” lub „Wyjmij wędkę”. Na komputerze naciśnij R. Schowanie zarzuconego zestawu zwija żyłkę. Podczas brania i holu dokończ połów.|On a phone, tap “Stow rod” or “Take out rod”. On a computer, press R. Stowing a cast rod retrieves the line. If there’s a bite or you’re playing a fish, finish the catch first.`);
 for(const f of Object.values(fish))english.set(f[0].toLocaleLowerCase("pl"),english.get(f[0]).toLowerCase());
+addEnglish(`Zrób zdjęcie|Take a photo
+Zrób zdjęcie (P)|Take a photo (P)
+Nie udało się utworzyć zdjęcia.|Could not create the photo.
+Grasz z perspektywy pierwszej osoby. Naciśnij P lub dotknij aparatu obok menu, by zapisać zdjęcie bez interfejsu. Schowaj wędkę, by sfotografować sam krajobraz.|You play in first person. Press P or tap the camera next to the menu to save a photo without the interface. Stow your rod for a clear landscape shot.`);
+
+addEnglish(`Celuj w wodę|Aim at water
+Podejdź do brzegu i celuj w otwartą wodę.|Move to the shore and aim at open water.`);

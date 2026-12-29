@@ -45,22 +45,22 @@ function canopyAtlas(){
    function twig(x,y,angle,length,width,depth){
     const ex=x+Math.sin(angle)*length,ey=y-Math.cos(angle)*length;
     stroke(x,y,ex,ey,width,depth>1?"#888671":"#74795d");
-    if(depth<=1)clusters.push([ex,ey,range(8,17),range(.78,1.22)]);
+    if(depth<=1)clusters.push([ex,ey,range(10,20),range(.78,1.22)]);
     if(depth===0)return;
     twig(ex,ey,angle*.81+range(-.49,.49),length*range(.60,.78),width*.64,depth-1);
     twig(ex,ey,angle*.56+range(.41,.91)*(rand()<.5?-1:1),length*range(.52,.73),width*.54,depth-1);
    }
-   for(let j=0;j<31;j++){
+   for(let j=0;j<39;j++){
     const y=range(105,355),side=j%2?-1:1;
     twig(atY(y),y,side*range(.30,1.10),range(24,57)*(1-.0014*Math.abs(y-230)),range(2.4,5.5),3);
    }
    for(const [x,y,r,base] of clusters){
     if(x<8||x>248||y<10)continue;
-    const shade=base*(1.16-x*.0011)*(1.03-y*.00038);
+    const shade=base*(1.32-x*.0019)*(1.11-y*.00068);
     for(let j=0;j<55;j++){
      const a=rand()*TAU,dist=Math.sqrt(rand())*r,dx=Math.cos(a)*dist,dy=Math.sin(a)*dist;
      const k=shade*range(.79,1.25)*(1-dy*.011),v=variant-4;
-     g.fillStyle='rgb('+[88+v*3,106+v,60-v*2].map(n=>Math.round(n*k)).join(",")+')';
+     g.fillStyle='rgb('+[76+v*5,105+v*3,50-v*2].map(n=>Math.round(n*k)).join(",")+')';
      g.beginPath();g.ellipse(x+dx,y+dy,range(1.3,3.7),range(1.1,2.7),a,0,TAU);g.fill();
     }
    }
@@ -72,12 +72,25 @@ function canopyAtlas(){
 function buildForest(v){
  const l=lake(),rand=seeded(93467+l.seed),trees=[],mesh=new Geometry();
  function canopy(x,y,z,type,wide,h,tint,flipped){
-  for(const [u,vv] of [[0,1],[1,1],[0,0],[1,1],[1,0],[0,0]]){
+  const slices=h>5?3:1;
+   for(let i=0;i<slices;i++)for(const [u,q] of [[0,1],[1,1],[0,0],[1,1],[1,0],[0,0]]){
+    const vv=(i+q)/slices;
    const utex=((type%4)*256+1.5+(flipped?1-u:u)*253)/1024,vtex=(Math.floor(type/4)*512+1.5+vv*509)/1024;
-   mesh.data.push(x,y,z,(u-.5)*wide,(1-vv)*h,utex,vtex,tint,0);
+   mesh.data.push(x,y,z,(u-.5)*wide,(1-vv)*h,utex,vtex,tint,h);
   }
  }
  const outskirts=countryside();
+ // Low saplings break up the bare band underneath the mature tree canopy.
+ const fringe=seeded(4362+l.seed);
+ for(let i=0;i<[560,240,415][life.lake];i++){
+  const a=fringe()*TAU,r=1.13+fringe()**1.5*.81,[x,z]=polar(l,a,r);
+  if(inTownClearing(x,z)||innClearing(x,z,v)||Math.abs(x)<6&&z>v.tip)continue;
+  if([v.camp,v.home,v.restaurant].some(p=>Math.hypot(p.x-x,p.z-z)<7))continue;
+  if(life.lake===0&&a>4.44&&a<5.14&&r<1.32)continue;
+  if(life.lake===1&&r<1.31||life.lake===2&&r<1.46)continue;
+  const h=1.45+fringe()**1.33*4.05,evergreen=life.lake===2||fringe()<.22;
+  canopy(x,landY(x,z)-h*.165,z,(evergreen?0:4)+i%4,h*(evergreen?.75:1.04),h,.68+fringe()*.25,i%2);
+ }
  for(let i=0;i<[820,190,670][life.lake];i++){
   const angle=rand()*TAU,r=1.045+rand()**1.24*1.96,[x,z]=polar(l,angle,r);
   if(inTownClearing(x,z)||innClearing(x,z,v)||[v.home,v.restaurant,v.camp,v.pier].some(p=>Math.hypot(p.x-x,p.z-z)<8)||z>v.tip&&Math.abs(x)<5.6)continue;
@@ -91,7 +104,7 @@ function buildForest(v){
   const flipped=rand()<.5;
   if(nearTrail({x,z},outskirts.lane,2.1))continue;
   canopy(x,y,z,type,wide,h,tint,flipped);
-  trees.push({x,z,h,wide});
+  trees.push({x,z,h,wide,birch});
  }
  for(const t of outskirts.trees){
   const pine=t.type==="spruce",h=t.size*(pine?10:t.type==="alder"?6.4:8.5);
@@ -105,6 +118,21 @@ function canopyShadows(trees,sun,canvas){
  g.setTransform(s,0,0,s,canvas.width/2,canvas.height/2);
  g.fillStyle="#fff";g.fillRect(-128,-128,256,256);
  const lightAngle=Math.atan2(-sun[2],-sun[0]),slope=Math.min(2.8,Math.hypot(sun[0],sun[2])/Math.max(.24,sun[1]));
+ const shadeBuilding=(p,width,depth,height)=>{
+  const dx=Math.cos(lightAngle)*slope*height,dz=Math.sin(lightAngle)*slope*height;
+  const rim=[[-width,-depth],[width,-depth],[width,depth],[-width,depth]];
+  g.beginPath();
+  for(let i=0;i<4;i++){
+   const [x,z]=rim[i],[x2,z2]=rim[(i+1)%4];
+   if((z2-z)*dx-(x2-x)*dz<0)continue;
+   g.moveTo(p.x+x,p.z+z);g.lineTo(p.x+x2,p.z+z2);
+   g.lineTo(p.x+x2+dx,p.z+z2+dz);g.lineTo(p.x+x+dx,p.z+z+dz);g.closePath();
+  }
+  g.fillStyle="#494f4c";g.fill();
+ };
+ shadeBuilding({x:0,z:v.shore-4.9},1.87,4.96,.68);
+ shadeBuilding(v.restaurant,3.8,2.4,3.3);shadeBuilding(v.home,2.65,2.1,3.15);
+ for(const [x,z] of plazaLots)shadeBuilding({x:v.town.x+x,z:v.town.z+z},2.1,1.8,2.6);
  for(const tree of trees){
   const len=tree.h*slope*.71,r=tree.wide*.37;
   g.save();g.translate(tree.x+Math.cos(lightAngle)*len*.64,tree.z+Math.sin(lightAngle)*len*.64);g.rotate(lightAngle);

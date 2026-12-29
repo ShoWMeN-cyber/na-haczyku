@@ -5,6 +5,7 @@ const titles={home:"Dom rybaka",shop:"Skład wędkarski",quests:"Zlecenia rybaka
 let guideTab="start";
 Object.assign(titles,{town:"Plac wiejski",saves:"Zapisy gry",awards:"Osiągnięcia",fresh:"Nowa wyprawa",overwrite:"Zastąpić zapis?"});
 function openBook(k){
+ releaseMouse();
  if(!titles[k])return;
  if(!book.open){keys.clear();held=false;resetStick();book.showModal();}
  where=k;sceneTick=-1;drawBook();
@@ -12,10 +13,10 @@ function openBook(k){
 function closeBook(){if(book.open)book.close();where="";keys.clear();held=false;if(inMenu)showMenu();else cv.focus({preventScroll:true});updateHUD();}
 function drawBook(){
  $("bookTitle").textContent=ui(where==="home"?localInn().home:where==="restaurant"?localInn().name:titles[where]);$("bookKicker").textContent=ui(lake().name+" · "+clockText()+" · "+zl(life.cash));
- let html="";
+ let html=summerPage();
  if(where==="saves"){html=savePanel();}
  else if(where==="awards"){html=awardPanel();}
- else if(where==="town"){html=row(v.town.label,villageEvent())+row("Targ","Od 10:00 do 18:00 mieszkańcy schodzą się na plac.")+row("Potańcówka","Od 18:00 do północy gra akordeon. Na placu tańczą pary.")+btn("Wróć na plac","back");}
+ else if(where==="town"){html=squarePage()+row(v.town.label,villageEvent())+row("Targ","Od 10:00 do 18:00 mieszkańcy schodzą się na plac.")+row("Potańcówka","Od 18:00 do północy gra akordeon. Na placu tańczą pary.")+btn("Wróć na plac","back");}
  else if(where==="fresh"){
   html='<p>Rozpoczniesz pierwszy dzień z podstawową wędką. Nowa wyprawa zastąpi zapis automatyczny. Ręczne zapisy będą dostępne w menu.</p>'+btn("Rozpocznij od nowa","restart",false,"solid")+" "+btn("Wróć","back");
  }else if(where==="overwrite"){
@@ -29,11 +30,11 @@ function drawBook(){
  }else if(where==="shop"){
   html=chipBar(Object.entries(groups),shopTab,"shopTab");
   for(const [id,[name,group,price,,desc]] of Object.entries(stock)){
-   if(group!==shopTab)continue;
+   if(group!==shopTab||id==="kombi"||id==="net")continue;
    const own=life.owned.includes(id),equipped=life.gear[group]===id||group==="kit"&&own;
    html+=row(name,desc,btn(equipped?"W użyciu":own?"Wybierz":zl(price),"stock|"+id,equipped||(!own&&price>life.cash),own?"":"solid"));
   }
-  html+=btn("Wróć do rybaka","open|home");
+  html+=["shop","town"].includes(findPlace())?btn(L("Wróć na plac","Back to square"),"open|town"):btn("Wróć do rybaka","open|home");
  }else if(where==="quests"){
   html="<p>Rybak zapisuje postęp od pierwszego połowu. Po nagrodę zajrzyj do niego osobiście.</p>";
   for(const [id,name,desc,num,reward] of quests){
@@ -44,7 +45,7 @@ function drawBook(){
   html="<p>Twoja łódź będzie czekać przy prawej burcie pomostu. Po klucze zajdź do domu rybaka.</p>"+btn("Idź do domu rybaka","go|home",false,"solid");
  }else if(where==="restaurant"){
   const s=specials[life.lake];
-  html=btn("Wróć do sali","back")+"<h3>Dziś w gospodzie</h3>"+row(s.name,s.description+" · +"+s.energy+" energii",btn("Zamów · "+zl(s.price),"special",life.cash<s.price||life.energy>=100))+"<h3>Piwo na miejscu</h3>";
+  html=btn("Wróć do sali","back")+"<h3>Dziś w gospodzie</h3>"+row(s.name,s.description+" · +"+s.energy+" energii",btn("Zamów · "+zl(s.price),"special",life.cash<s.price||life.energy>=100&&life.summer.hunger<1))+"<h3>Piwo na miejscu</h3>";
   for(const [id,b] of Object.entries(beers))html+=row(b.name,b.description,btn("Wypij · "+zl(b.price),"drink|"+id,life.cash<b.price||life.buzz>=100));
   html+=row("Stan postaci",buzzLabel())+"<h3>Skup ryb u Basi</h3>";
   const total=life.fish.reduce((n,e)=>n+e.value,0);
@@ -90,26 +91,29 @@ function drawBook(){
    life.fish.forEach(e=>html+=row(fish[e.id][0],kg(e.mass),"<b>"+zl(e.value)+"</b>"));
    html+="<small>W restauracji możesz sprzedać wybrane ryby. Przy namiocie możesz je upiec.</small>";
   }else if(bagTab==="food"){
-   for(const [id,f] of Object.entries(foods)){html+=row(f[0]+" × "+life.food[id],id==="tin"?"Podgrzej na ognisku.":"+"+f[2]+" energii",id==="tin"?"":btn("Zjedz","eat|"+id,!life.food[id]||life.energy>=99.99));}
+   for(const [id,f] of Object.entries(foods)){html+=row(f[0]+" × "+life.food[id],id==="tin"?"Podgrzej na ognisku.":"+"+f[2]+" energii",id==="tin"?"":btn("Zjedz","eat|"+id,!life.food[id]||life.energy>=99.99&&life.summer.hunger<1));}
   }else if(bagTab==="gear"){
    for(const id of life.owned){let [name,g,,,desc]=stock[id],on=life.gear[g]===id||g==="kit";html+=row(name,desc,btn(on?"W użyciu":"Wybierz","equip|"+id,on||phase!=="idle"||g==="boat"&&me.aboard));}
   }else html+=row("Energia",Math.ceil(life.energy)+" / 100 · odpoczynek i jedzenie odnawiają energię.")+row("Siła",strength()+" · doświadczenie "+life.xp+". Kolejny poziom przy "+(6*strength()**2)+" punktach.")+row("Dzień "+life.day,clockText()+" · "+period(life.time))+row("Zapis",saveError?"Ta przeglądarka blokuje zapis.":"Automatycznie w tej przeglądarce.");
  }else if(where==="bait"){
+  html=kitPanel();
   for(const id of life.owned.filter(id=>stock[id][1]==="bait"))html+=row(stock[id][0],stock[id][4],btn(life.gear.bait===id?"Wybrano":"Załóż","equip|"+id,life.gear.bait===id||phase!=="idle"));
  }else if(where==="catch"&&latest){
-  html='<div class="center"><canvas class="fishpic" id="fishpic" width="500" height="200"></canvas><h3>'+fish[latest.id][0]+'</h3><p>'+kg(latest.mass)+' · wartość w restauracji '+zl(latest.value)+'</p><p>Ryba trafiła do siatki.</p>'+btn("Wróć nad wodę","back",false,"solid")+'</div>';
+  html='<div class="center"><canvas class="fishpic" id="fishpic" width="500" height="200"></canvas><h3>'+(latest.legend?legends[life.lake][1]+' · ':'')+fish[latest.id][0]+'</h3><p>'+kg(latest.mass)+' · wartość w restauracji '+zl(latest.value)+'</p><p>Ryba trafiła do siatki.</p>'+btn(L("Pokaż okaz","Show catch"),"pose",false,"solid")+" "+btn("Wróć nad wodę","back")+'</div>';
  }else if(where==="guide"){
   html=chipBar([["start","Pierwszy połów"],["world","Życie nad wodą"],["fish","Atlas ryb"],["keys","Sterowanie"]],guideTab,"guideTab");
   if(guideTab==="start")html+="<h3>1. Znajdź miejsce</h3><p>Stań nad wodą. Obróć widok i ustaw odległość suwakiem. Jasny okrąg na jeziorze wskazuje miejsce rzutu.</p><h3>2. Obserwuj spławik</h3><p>Zarzuć spacją lub przyciskiem. Gdy spławik zanurkuje i pojawi się „Zatnij!”, naciśnij ponownie.</p><h3>3. Wyholuj rybę</h3><p>Przytrzymuj spację lub przycisk zwijania, aż wskazówka zbliży się do końca zielonego pola. Puść na chwilę i powtarzaj. Na zbyt mocnej żyłce ryba ją zerwie, a na luźnej spadnie z haczyka.</p>";
   if(guideTab==="world")html+="<h3>Pierwsza łódka</h3><p>Za trzy płocie rybak wypłaca 115 zł. Dołóż pieniądze ze sprzedaży połowu lub rozlicz zlecenie „Pełna siatka”. Wiosłówka kosztuje 160 zł. Kup ją w składzie wędkarskim i wsiądź przy pomoście.</p><h3>Energia i siła</h3><p>Wiosłowanie i hol męczą. W restauracji kupisz kanapkę, puszkę fasolki lub rybę. Kanapkę zjesz od razu z plecaka. Puszkę podgrzej na ognisku. Do pieczenia ryb kup grill i podejdź do namiotów. Każdy udany połów daje doświadczenie i rozwija siłę.</p><h3>Sen i sąsiedzi</h3><p>W namiocie i w domu rybaka wybierz godzinę pobudki. Inne gatunki żerują o świcie (5–10), w dzień (10–17), wieczorem (17–21) i nocą (21–5). Żaglówki oraz łodzie miejscowych mają własne trasy. Omiń je podczas pływania.</p>";
   if(guideTab==="fish")for(const l of lakes){html+="<h3>"+l.name+"</h3>";for(const id of l.fish){let f=fish[id];html+=row(f[0]+" · trudność "+fishRanks[id]+"/5",f[4].split(" ").join(" · ")+" / "+stock[f[5]][0]+(id==="sum"?" / tylko z łodzi w głębi jeziora":""));}}
-  if(guideTab==="keys")html+="<p><b>WASD</b> — chodzenie. Na łodzi W i S sterują prędkością, A i D skręcają.</p><p><b>Przeciąganie widoku lub strzałki</b> — obrót kamery.</p><p><b>Spacja</b> — rzut, zacięcie lub przytrzymanie do holu.</p><p><b>E</b> — skorzystaj z miejsca obok postaci. <b>M</b> — mapa i przejścia. <b>I</b> — plecak. <b>H</b> — poradnik. <b>Esc</b> — zamknij okno.</p><p>Na ekranie dotykowym do kierowania postacią lub łodzią służy okrągły drążek.</p>";
+  if(guideTab==="keys")html+="<p><b>WASD</b> — chodzenie. Na łodzi W i S sterują prędkością, A i D skręcają.</p><p><b>Ruch myszy lub strzałki</b> — obrót kamery. Przytrzymaj Alt, żeby używać kursora bez obracania widoku. L włącza swobodne rozglądanie się bez granic ekranu, Esc zwalnia kursor.</p><p><b>Spacja</b> — rzut, zacięcie lub przytrzymanie do holu.</p><p><b>E</b> — skorzystaj z miejsca obok postaci. <b>M</b> — mapa i przejścia. <b>I</b> — plecak. <b>H</b> — poradnik. <b>Esc</b> — zamknij okno.</p><p>Na ekranie dotykowym do kierowania postacią lub łodzią służy okrągły drążek.</p>";
  }
  if(where==="bag"&&bagTab==="stats")html+=row("Stan postaci",buzzLabel())+row("Pogoda",weatherAt().name+" · "+lake().region);
  if(where==="guide"&&guideTab==="world")html+="<h3>Pogoda i woda</h3><p>Obserwuj szuwary, fale i niebo. W trakcie dnia nadciągają chmury, deszcz i mgła. Na Trzcinowym opływaj wysepki, a na Głębokim trzymaj się jeziora przed zaporą.</p><h3>Rower i osada</h3><p>Składak kosztuje 240 zł w domu rybaka. Wsiadaj i zsiadaj klawiszem B albo przyciskiem roweru. W osadzie od 10:00 działa targ, a o 18:00 na plac wychodzą tancerze.</p><h3>Przy stoliku</h3><p>Na mapie wybierz gospodę i „Prowadź pieszo”. Idź po złotych śladach do drzwi. W sali zajmij krzesło, wybierz rozmówcę i zapytaj o ryby. Zaznaczone łowisko pojawi się na mapie i na wodzie do końca bieżącej pory żerowania.</p><h3>Kolejne jeziora</h3><p>Trzcinowe wymaga dwóch rozliczonych zleceń i 450 zł w portfelu. Głębokie wymaga czterech i 1200 zł. Pieniądze zachowujesz.</p><h3>W gospodzie</h3><p>Na tablicy czeka inne danie w każdej okolicy. Basia nalewa jasne pełne i porter bałtycki. Stan upojenia sprawdzisz w plecaku. Po piwie postać kołysze się i trudniej utrzymuje kierunek. Efekt słabnie w miarę upływu czasu, także podczas snu.</p>";
  if(where==="catch"&&awardToast){html+='<p class="awardSummary">Zdobyte osiągnięcie · '+awardToast+"</p>";awardToast="";}
  if(where==="guide"&&guideTab==="keys")html+="<p><b>Na telefonie</b> lewy drążek służy do ruchu, a przeciągnięcie po jeziorze obraca kamerę. Przytrzymaj duży przycisk, aby zwijać żyłkę. Przycisk Menu otwiera zapisy i osiągnięcia.</p>";
  if(where==="guide"&&guideTab==="keys")html+="<p>Na telefonie dotknij „Schowaj wędkę” lub „Wyjmij wędkę”. Na komputerze naciśnij R. Schowanie zarzuconego zestawu zwija żyłkę. Podczas brania i holu dokończ połów.</p>";
+ if(where==="guide"&&guideTab==="keys")html+="<p>Grasz z perspektywy pierwszej osoby. Naciśnij P lub dotknij aparatu obok menu, by zapisać zdjęcie bez interfejsu. Schowaj wędkę, by sfotografować sam krajobraz.</p>";
+ html+=summerExtras();
  $("content").innerHTML=uiMarkup(html);
  if(where==="map")chart();
  if(where==="catch")fishPicture(latest.id);

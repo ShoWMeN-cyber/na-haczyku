@@ -1,7 +1,56 @@
+// Cache a contiguous upload buffer for the moving people, boats and birds.
+let actorBuffer=new Float32Array(0);
 class Geometry {
- constructor(){this.data=[];this.origin=[0,0,0];this.angle=0;this.material=0;}
+ constructor(dynamic=false){if(dynamic)this.parts=[];this.data=[];this.origin=[0,0,0];this.angle=0;this.material=0;}
+ finish(){
+  const size=this.parts.reduce((n,args)=>n+args[0].data.length,this.data.length);
+  if(size>actorBuffer.length)actorBuffer=new Float32Array(Math.ceil(size/131072)*131072);
+  const target=actorBuffer.subarray(0,size);
+  target.set(this.data);
+  let cursor=this.data.length;
+  this.data={push(x,y,z,a,b,c,r,g,h){
+   target[cursor++]=x;target[cursor++]=y;target[cursor++]=z;target[cursor++]=a;target[cursor++]=b;
+   target[cursor++]=c;target[cursor++]=r;target[cursor++]=g;target[cursor++]=h;
+  }};
+  const queued=this.parts;this.parts=null;this.ranges=[];
+  for(const args of queued){
+   if(args[0].headSpan){const [lo,hi]=args[0].headSpan;this.ranges.push({start:cursor+lo,end:cursor+hi,body:cursor+(args[0].torsoStart??lo),limit:cursor+(args[0].gripStart??args[0].data.length)});}
+   if(args.length===6)this.instance(...args);else this.between(...args);
+  }
+  this.data=target;return this;
+ }
  at(x,y,z,a=0){this.origin=[x,y,z];this.angle=a;}
+ between(a,b,u,x,y,z,angle,size=1,rest=null,stride=1,motion=null){
+  if(!u&&!rest&&!motion||a.data.length!==b.data.length){this.instance(a,x,y,z,angle,size);return;}
+  if(this.parts){this.parts.push([a,b,u,x,y,z,angle,size,rest,stride,motion]);return;}
+  const ca=Math.cos(angle),sa=Math.sin(angle),p=a.data,q=b.data;
+  const cy=motion?Math.cos(motion.yaw):1,sy=motion?Math.sin(motion.yaw):0;
+  const ct=motion?Math.cos(motion.nod):1,st=motion?Math.sin(motion.nod):0;
+  for(let i=0;i<p.length;i+=9){
+   let dx=lerp(p[i],q[i],u),dy=lerp(p[i+1],q[i+1],u),dz=lerp(p[i+2],q[i+2],u);
+   if(rest){
+    dx=lerp(rest.data[i],dx,stride);dy=lerp(rest.data[i+1],dy,stride);dz=lerp(rest.data[i+2],dz,stride);
+   }
+   let nx=lerp(p[i+3],q[i+3],u),ny=lerp(p[i+4],q[i+4],u),nz=lerp(p[i+5],q[i+5],u);
+   if(motion&&dy>.84){
+    const rib=sat((dy-.84)*1.95);
+    dx+=motion.roll*rib*.41;
+    dy+=motion.breath*rib-dx*motion.roll*rib;
+    dz-=motion.breath*rib*.82;
+    if(i>=a.headSpan[0]&&i<a.headSpan[1]){
+     const f=sat((dy-1.355)*12),px=dx,py=dy-1.465,pz=dz+.028;
+     const zz=py*st+pz*ct;
+     dx+=f*(px*(cy-1)-zz*sy);dy+=f*(py*(ct-1)-pz*st);dz+=f*(px*sy+zz*cy-pz);
+     const rotated=ny*st+nz*ct;
+     ny=ny*ct-nz*st;nz=nx*sy+rotated*cy;nx=nx*cy-rotated*sy;
+    }
+   }
+   this.data.push(x+(dx*ca-dz*sa)*size,y+dy*size,z+(dx*sa+dz*ca)*size,
+    nx*ca-nz*sa,ny,nx*sa+nz*ca,p[i+6],p[i+7],p[i+8]);
+  }
+ }
  instance(model,x,y,z,angle,size=1){
+  if(this.parts){this.parts.push([model,x,y,z,angle,size]);return;}
   const ca=Math.cos(angle),sa=Math.sin(angle),p=model.data;
   for(let i=0;i<p.length;i+=9)this.data.push(x+(p[i]*ca-p[i+2]*sa)*size,y+p[i+1]*size,z+(p[i]*sa+p[i+2]*ca)*size,
    p[i+3]*ca-p[i+5]*sa,p[i+4],p[i+3]*sa+p[i+5]*ca,p[i+6],p[i+7],p[i+8]);
@@ -58,6 +107,7 @@ class Geometry {
 function woodenSign(m,word,y=2.83,z=-3.01,unit=.077){
  const letters={P:["110","101","110","100","100"],O:["010","101","101","101","010"],D:["110","101","101","101","110"],W:["101","101","111","111","101"],I:["111","010","010","010","111"],S:["011","100","010","001","110"],Ł:["100","101","110","100","111"],E:["111","100","110","100","111"],M:["10001","11011","10101","10001","10001"]};
  Object.assign(letters,{C:["011","100","100","100","011"],Z:["111","001","010","100","111"],A:["010","101","111","101","101"],Ą:["010","101","111","101","101","001"],U:["101","101","101","101","111"],F:["111","100","110","100","100"],L:["100","100","100","100","111"],K:["101","110","100","110","101"]});
+ letters.Y=["101","101","010","010","010"];letters.B=["110","101","110","101","110"];
  letters.R=["110","101","110","101","101"];letters.T=["111","010","010","010","010"];
  const wide=([...word].reduce((sum,c)=>sum+(c===" "?2.4:letters[c][0].length+1),0)+3)*unit;
  m.box(0,y,z,wide,unit*7.3,.12,0x344239);
@@ -142,11 +192,60 @@ function house(m,p,dining){
  }else woodenSign(m,localInn().homeSign,2.55,-d*.61,.064);
 }
 function tent(m,x,z,size,color){
- m.at(x,landY(x,z)-.01,z,.12);
- const a=[-size,0,-1.33*size],b=[size,0,-1.33*size],c=[size,0,1.33*size],d=[-size,0,1.33*size],f=[0,1.45*size,-1.33*size],g=[0,1.45*size,1.33*size];
- m.quad(a,f,g,d,color);m.quad(f,b,c,g,color,.89);m.tri(c,d,g,color);m.tri(a,b,f,color,.85);
- m.tri([-.65*size,.02,a[2]-.02],[.52*size,.02,a[2]-.02],[0,1.15*size,a[2]-.02],0x373d30);
- for(const k of [-1,1])for(const j of [-1,1])m.pole([k*size*.5,.75*size,j*size],[k*size*1.5,.04,j*size*1.35],.014,.015,0xc4b99b,3);
+ const original=m.material,moss=size<1.1;
+ const trim=moss?0x344335:0x443c2e,piping=moss?0xb7b998:0xd9bf82;
+ m.at(x,landY(x,z)-.028,z,moss?.8:1.55);
+ const panel=(t,q,offset=0)=>{
+  const a=(t-.5)*Math.PI;
+  const taut=Math.sin(Math.PI*q*2)**2;
+  const fold=taut*(.018*Math.cos(t*42+q*7)+.008*Math.sin(t*82-q*14));
+  const bow=1-.069*taut+fold+offset;
+  return mul([bow*Math.sin(a),(.115+1.29*bow*Math.cos(a))*(1-.07*q),2.52*q-1.26],size);
+ };
+ const N=26,M=16;
+ m.material=15;
+ for(let j=0;j<M;j++){
+  const q=j/M,r=(j+1)/M;
+  for(let i=0;i<N;i++){
+   const a=i/N,b=(i+1)/N;
+   m.quad(panel(a,q),panel(a,r),panel(b,r),panel(b,q),i===0||i===N-1?trim:color,.987+.025*Math.cos(i*.78+j*.16));
+  }
+  for(const a of [0,1]){
+   const p=panel(a,q),b=panel(a,r);
+   m.quad(p,b,[b[0],-.15,b[2]],[p[0],-.15,p[2]],trim);
+  }
+  for(const a of [.19,.81])m.pole(panel(a,q,.005),panel(a,r,.005),.007,.007,trim,5);
+ }
+ for(const q of [0,.5,1]){
+  const foot=mul([0,.035,2.52*q-1.26],size);
+  for(let i=0;i<N;i++){
+   const a=i/N,b=(i+1)/N;
+   if(q!==.5)m.tri(foot,panel(a,q),panel(b,q),color,q?.84:.74);
+   m.pole(panel(a,q,.004),panel(b,q,.004),.021,.021,trim,7);
+   m.pole(panel(a,q,.022),panel(b,q,.022),.005,.005,piping,4);
+  }
+ }
+ m.box(0,-.08,0,1.98*size,.19*size,2.53*size,trim);
+ // Recessed mesh and a zippered fly with the entrance flap tied back.
+ const arch=t=>mul([.66*Math.sin(t),.11+1.01*Math.cos(t),-1.276],size);
+ for(let i=0;i<20;i++){
+  const a=arch((i/20-.5)*Math.PI),b=arch(((i+1)/20-.5)*Math.PI);
+  m.tri(mul([0,.10,-1.276],size),a,b,0x26302b);
+  m.pole(a,b,.016,.016,piping,6);
+ }
+ for(const k of [-1,1]){
+  for(let j=0;j<7;j++){
+   const edge=u=>mul([k*(.46+.119*Math.sin(u*Math.PI)),.111+u*.785,-1.307-.022*Math.sin(u*11)],size);
+   m.pole(edge(j/7),edge((j+1)/7),.051,.055,color,9);
+  }
+  for(const q of [.02,.98]){
+   const from=panel(k<0?.155:.845,q),peg=mul([1.37*k,.03,(q-.5)*3.11],size);
+   m.material=0;m.pole(from,peg,.008,.008,0xe1ce92,4);
+   m.material=10;m.pole(add(peg,[.05*k,-.11,0]),add(peg,[0,.09,0]),.012,.013,0x797f78,6);
+   m.material=15;
+  }
+ }
+ m.material=original;
 }
 function buildLand(){
  const m=new Geometry(),w=new Geometry(),l=lake(),v=village(),rnd=seeded(l.seed),grass=l.ground;
@@ -157,7 +256,9 @@ function buildLand(){
  for(let i=0;i<sectors;i++){
    const a=i*TAU/sectors,b=(i+1)*TAU/sectors;
    const p=(ang,r)=>{const [x,z]=polar(l,ang,r);return [x,landY(x,z),z];};
-   const u=p(a,1.007),vv=p(b,1.007);w.tri([0,.005,0],[vv[0],.005,vv[2]],[u[0],.005,u[2]],l.water);
+   const u=p(a,1.016),vv=p(b,1.016);// The interpolated shore distance drives the colour of the shallows.
+   const waterTint=hex(l.water);
+   for(const [x,z,r] of [[0,0,0],[vv[0],vv[2],1],[u[0],u[2],1]])w.data.push(x,.005,z,0,r,0,...waterTint);
    for(let j=0;j<levels.length-1;j++){
     let color=grass;
     if(life.lake===0&&j<(Math.sin(a)<.45?5:2))color=j<2?0xd8c59d:0xc7be8b;
@@ -174,15 +275,17 @@ function buildLand(){
  if(life.lake!==2)backdrop(m,rnd);
  const clear=(x,z)=>[v.home,v.restaurant,v.camp,v.pier].every(p=>Math.hypot(p.x-x,p.z-z)>8)&&!(z>v.tip&&Math.abs(x)<6);
  m.material=0;
- m.at(0,0,0);
+ m.at(0,0,0);m.material=20;
  for(let i=0;i<(life.lake===1?1450:800);i++){
    const a=rnd()*TAU,[x,z]=polar(l,a,.948+rnd()*.137);
    if(z>0&&Math.abs(x)<4.5)continue;
    const y=Math.max(-.07,landY(x,z)),h=.36+rnd()*1.0,c=[0x82934c,0x98a05e,0x687c45,0xb0a960][i%4];
-   m.tri([x-.04,y,z],[x+.05,y,z],[x+.19,y+h,z+.1],c);
-   m.tri([x,y,z-.035],[x,y,z+.04],[x-.12,y+h*1.15,z+.04],c);
-   if(i%10===0)m.pole([x+.13,y+h*.74,z+.08],[x+.17,y+h*.99,z+.1],.038,.035,0x755f42,4);
+   m.at(x,y-.07,z);m.wind=.74;
+   m.tri([-.018,0,0],[.023,0,0],[.19,h,.1],c);
+   m.tri([0,0,-.016],[0,0,.019],[-.12,h*1.15,.04],c);
+   if(i%10===0)m.pole([.13,h*.74,.08],[.17,h*.99,.1],.038,.035,0x755f42,4);
  }
+ m.at(0,0,0);m.wind=0;m.material=1;
  for(let i=0;i<155;i++){
   let [x,z]=polar(l,rnd()*TAU,.99+rnd()*.25);if(!clear(x,z))continue;
   let s=.19+rnd()**2*1.15;m.oval(x,landY(x,z),z,s,s*.54,s*.81,0x929383,6);
@@ -193,10 +296,11 @@ function buildLand(){
   for(const x of [-1.48,1.48])m.pole([x,.72,z],[x,.723,z],.018,.018,0x635e50,6);
  }
  for(let z=v.tip+.4;z<v.shore+2.8;z+=2.7)for(const x of [-1.82,1.82]){m.pole([x,-.65,z],[x,1.05,z],.14,.11,0x73664b,7);m.pole([x,1.045,z],[x,1.08,z],.12,.12,0xb09a71,7);}
- m.material=0;house(m,v.home,false);house(m,v.restaurant,true);tent(m,v.camp.x-2.5,v.camp.z,1.25,0x97724a);tent(m,v.camp.x-4,v.camp.z+3.7,1,0x687e63);
- m.at(v.camp.x,v.camp.y,v.camp.z);
+ m.material=3;house(m,v.home,false);house(m,v.restaurant,true);m.material=0;tent(m,v.camp.x-2.5,v.camp.z,1.25,0xb07439);tent(m,v.camp.x-4,v.camp.z+3.7,1,0x687e63);
+ m.material=0;m.at(v.camp.x,v.camp.y,v.camp.z);
  for(let j=0;j<12;j++){let a=j*TAU/12;m.oval(Math.cos(a)*.66,.10,Math.sin(a)*.66,.16,.13,.18,0x8f8876,6);}
  m.pole([-.45,.12,-.25],[.48,.15,.3],.11,.1,0x654732);m.pole([-.28,.13,.46],[.3,.12,-.47],.12,.1,0x5b3e30);
+ shoreHabitat(m,v);
  addUndergrowth(m,v);
  buildFootpaths(m);
  addLandmarks(m);

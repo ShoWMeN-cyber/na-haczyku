@@ -1,5 +1,5 @@
 const $=s=>document.getElementById(s),cv=$("view"),book=$("book"),keys=new Set();
-let eng,v,me,boat,where="",shopTab="rod",bagTab="fish",cam=0,pitch=0,phase="idle",cast=null,held=false,walkCycle=0,zoom=0,boarding=0,elapsed=0,prev=0,frameHUD=0,saveTimer=0,range=14,latest=null,timer=0,saveError=false;
+let eng,v,me,boat,where="",shopTab="rod",bagTab="fish",cam=0,pitch=0,phase="idle",cast=null,held=false,walkCycle=0,elapsed=0,prev=0,frameHUD=0,saveTimer=0,range=14,latest=null,timer=0,saveError=false;
 let lessonBoat=false,firstHelp=true;
 function save(key=saveID){
  if(!me)return false;
@@ -11,12 +11,14 @@ function say(text){noticeSource=text;$("notice").textContent=ui(text);$("notice"
 function resetCast(){phase="idle";cast=null;held=false;}
 function clockText(){const m=Math.floor(life.time*60)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}
 function setupLake(i,position=null,write=true){
+ trophy=null;nearPeople.length=0;poseCache.clear();walkCache.clear();cyclePoses.clear();anglerPoses.clear();
  life.lake=i;v=village();me={x:-.38,y:.72,z:v.tip+1.65,a:0,aboard:false};boat={x:3.08,z:v.tip+2.24,a:0,speed:0};
- cam=0;pitch=0;zoom=0;boarding=0;lessonBoat=false;resetCast();
+ cam=0;pitch=0;lessonBoat=false;resetCast();
  if(position&&[position.me?.x,position.me?.z,position.me?.y,position.me?.a,position.boat?.x,position.boat?.z,position.boat?.a,position.cam].every(Number.isFinite)){
   Object.assign(me,position.me);Object.assign(boat,position.boat);boat.speed=0;cam=position.cam;
   if(!["restaurant","home","town"].includes(me.guide))delete me.guide;
   me.cycling=me.cycling===true&&life.owned.includes("skladak")&&!me.room&&!me.aboard;
+  me.driving=!!me.driving&&life.owned.includes("kombi")&&!me.aboard&&!me.room&&!me.cycling&&life.buzz<1;
   if(me.room){
    const r=me.room;if(!me.aboard&&r.seated===true)me.room={...tableChairs[2],seated:true};
    else if(!me.aboard&&Number.isFinite(r.x)&&Number.isFinite(r.z)&&roomWalkable(r.x,r.z))me.room={x:r.x,z:r.z,seated:false};
@@ -33,7 +35,7 @@ function setupLake(i,position=null,write=true){
    if(ground===null||me.aboard){Object.assign(me,{x:-.38,y:.72,z:v.tip+1.65,a:0,aboard:false});cam=0;resetCast();}
    else me.y=ground;
   }
-  if(cast&&(!lakeWater(cast.x,cast.z,.2)||Math.hypot(cast.x-me.x,cast.z-me.z)>stat("rod")+1))resetCast();
+  if(cast){const path=castPath(cast.x,cast.z);if(path)cast.landing=path.landing;else resetCast();}
  }
  const log=achievementLog();if(!log.lakes.includes(i))log.lakes.push(i);
  eng.rebuild();if(write)save();updateHUD();
@@ -43,6 +45,9 @@ function findPlace(){
  if(me.room)return "restaurant";
  if(me.aboard)return docked()?"land":"";
  if(Math.hypot(me.x,me.z-v.pier.z)<4.8)return "pier";
+ for(const service of villageDoors()){
+  if(Math.hypot(me.x-service.x,me.z-service.z)<2.12)return service.id;
+ }
  if(Math.hypot(me.x-v.town.x,me.z-v.town.z)<6.3)return "town";
  const p=v.restaurant;if(Math.abs(me.x-p.x)<6.1&&me.z>p.z-12&&me.z<p.z+3.3)return "restaurant";
  for(const k of ["home","camp"]){const p=v[k];if(Math.hypot(me.x-p.x,me.z-p.z)<6.7)return k;}
@@ -63,7 +68,7 @@ function walkHeight(x,z){
 }
 function goPlace(key){
  if(me.aboard){say("Najpierw wróć łodzią do pomostu.");return;}
- delete me.room;delete me.guide;me.cycling=false;
+ delete me.room;delete me.guide;me.cycling=false;me.driving=false;trophy=null;
  const p=v[key];let x=p.x,z=p.z,y;
  if(key!=="pier"){
   const dz=key==="camp"?1.9:key==="restaurant"?10.6:2.9;
@@ -71,27 +76,31 @@ function goPlace(key){
   if(y===null){z=p.z+dz;y=walkHeight(x,z);}
  }else{y=.72;}
  if(y===null){say("Podejdź do tego miejsca wzdłuż brzegu.");return;}
- Object.assign(me,{x,z,y,a:key==="pier"?0:Math.PI});cam=me.a;pitch=0;zoom=0;
+ Object.assign(me,{x,z,y,a:key==="pier"?0:Math.PI});cam=me.a;pitch=0;
  closeBook();if(key==="restaurant")enterInn();else if(key==="town")say(v.town.label+" · "+villageEvent());else if(key!=="pier")openBook(key);else say("Jesteś na pomoście.");
 }
 function interact(){
+ if(trophy){handle("stowFish");return;}
+ if(me.driving){toggleDrive();return;}
  if(phase!=="idle")return;
  if(me.room){if(me.room.seated)setRoomSeat(false);else if(me.room.z>3.1&&Math.abs(me.room.x)<.9)exitInn();
   else if(Math.hypot(me.room.x+.72,me.room.z-.49)>2.5){Object.assign(me.room,{x:-.72,z:1.42});cam=0;pitch=0;updateHUD();}else setRoomSeat(true);return;}
  const k=findPlace();
+ if(["grocer","cottage","shop"].includes(k)){me.cycling=false;openBook(k);return;}
   if(k==="land"){Object.assign(me,{x:.65,y:.72,z:v.tip+2,a:0,aboard:false});Object.assign(boat,{x:3.08,z:v.tip+2.24,a:0,speed:0});cam=0;lessonBoat=false;sound.play("water");}
  else if(k==="pier"){
   if(!life.gear.boat){openBook("pier");return;}
-  Object.assign(me,{x:boat.x,z:boat.z,y:.21,a:boat.a,aboard:true,cycling:false});delete me.guide;cam=boat.a;boarding=1;sound.play("water");
+  Object.assign(me,{x:boat.x,z:boat.z,y:.21,a:boat.a,aboard:true,cycling:false});delete me.guide;cam=boat.a;sound.play("water");
   if(life.firstBoat){lessonBoat=true;life.firstBoat=false;save();}
  }else if(k==="restaurant"){enterInn();}else if(k){if(me.guide===k)delete me.guide;openBook(k);}
  updateHUD();
 }
 function move(dt){
  if(phase!=="idle")return;
- if(me.room?.seated)return;
+ if(me.room?.seated||trophy)return;
+ if(me.driving){driveStep(dt);return;}
  cam+=(Number(keys.has("ArrowRight"))-Number(keys.has("ArrowLeft")))*dt*1.65;
- pitch=sat(pitch+(Number(keys.has("ArrowUp"))-Number(keys.has("ArrowDown")))*dt*1.5,-1.7,3);
+ pitch=sat(pitch+(Number(keys.has("ArrowDown"))-Number(keys.has("ArrowUp")))*dt*1.5,-1.7,3);
  const f=sat(Number(keys.has("KeyW"))-Number(keys.has("KeyS"))+stick.y,-1,1);
  const drift=(life.buzz/100)**1.3*Math.sin(elapsed*1.67)*Math.abs(f)*.39;
  const side=sat(Number(keys.has("KeyD"))-Number(keys.has("KeyA"))+stick.x+drift,-1,1);
@@ -120,34 +129,59 @@ function move(dt){
   }
  }
 }
+function fishingWater(x,z,margin){
+ if(!lakeWater(x,z,margin)||landY(x,z)>.003)return false;
+ if(life.lake===2&&z<-.77*lake().rz+2.4+margin)return false;
+ if(Math.abs(x)<1.98+margin&&z>v.tip-.1-margin)return false;
+ return true;
+}
+function castPath(x,z){
+ const length=Math.hypot(x-me.x,z-me.z);
+ if(!Number.isFinite(length)||length<4.99||length>stat("rod")+.01||me.room||me.cycling||me.driving)return null;
+ if(!fishingWater(x,z,.68))return null;
+ const steps=Math.ceil(length/.32);
+ let first=-1;
+ for(let j=0;j<=steps;j++){
+  const u=j/steps,px=lerp(me.x,x,u),pz=lerp(me.z,z,u);
+  if(fishingWater(px,pz,.16)){
+   if(first<0)first=u*length;
+  }else if(first>=0||me.aboard||u*length>2.65)return null;
+ }
+ if(first<0)return null;
+ return {landing:Math.min(.94,1-(first+.65)/length)};
+}
 function targetPoint(){
- let f=F(cam),x=me.x+f[0]*range,z=me.z+f[2]*range;
- return {x,z,valid:lakeWater(x,z,.40)&&!(Math.abs(x)<1.98&&z>v.tip)};
+ const f=F(cam),x=me.x+f[0]*range,z=me.z+f[2]*range;
+ const path=castPath(x,z);
+ return {x,z,valid:!!path,landing:path?.landing};
+}
+function reelFraction(){
+ const start=cast.retrieve||0;return phase==="fight"?lerp(start,cast.landing,sat(cast.progress)):start;
 }
 function spawnCatch(id){
  let info=fish[id],mass=Math.round((info[1]+(info[2]-info[1])*Math.random()**1.5)*100)/100;
  return {id,mass,value:fishValue(id,mass)};
 }
 function toggleRod(){
- if(inMenu||book.open||me.room||me.cycling||phase==="fight"||phase==="bite")return;
+ if(trophy||me.driving||inMenu||book.open||me.room||me.cycling||phase==="fight"||phase==="bite")return;
  if(cast)resetCast();
  life.rodStowed=!life.rodStowed;
  sceneTick=-1;updateHUD();save();cv.focus({preventScroll:true});
 }
 function act(){
- if(book.open||me.room||me.cycling||life.rodStowed)return;
+ if(trophy||me.driving||book.open||me.room||me.cycling||life.rodStowed)return;
  if(phase==="idle"){
   if(life.energy<5){say("Brakuje energii. Zjedz coś z plecaka albo prześpij się w namiocie.");return;}
-  let p=targetPoint();if(!p.valid){say("Obróć widok i skieruj znacznik na wodę.");return;}
+  let p=targetPoint();if(!p.valid){say("Podejdź do brzegu i celuj w otwartą wodę.");return;}
   let id=pickFish(1-ratio(p.x,p.z),me.aboard,p);
   cast={...p,age:0,bite:2.7+Math.random()*2.4,fish:id?spawnCatch(id):null,tension:.52,progress:0,risk:0,fightAge:0};
-  phase="throw";me.a=cam;boat.speed=0;sound.play("cast");
+  chooseRig(cast);phase="throw";me.a=cam;boat.speed=0;sound.play("cast");
  }else if(phase==="bite"){phase="fight";held=false;sound.play("hook");life.energy=Math.max(0,life.energy-.7);}
  else if(phase==="wait"||phase==="throw"){resetCast();say("Zestaw zwinięty.");}
  updateHUD();
 }
 function landCatch(){
- const e=cast.fish;latest=e;life.fish.push(e);life.xp+=Math.max(2,Math.ceil(e.mass));life.tutorial=false;life.energy=Math.max(0,life.energy-1.7);
+ const e=cast.fish;recordSummer(e);latest=e;life.fish.push(e);life.xp+=Math.max(2,Math.ceil(e.mass));life.tutorial=false;life.energy=Math.max(0,life.energy-1.7);
  const log=achievementLog();if(!log.species.includes(e.id))log.species.push(e.id);log.best=Math.max(log.best,e.mass);
  if(period(life.time)==="noc")log.night=true;
  const k=e.id==="ploc"?"pierwsza":e.id==="szczupak"&&e.mass>=2?"zęby":e.id==="sum"&&me.aboard?"noc":null;
@@ -166,12 +200,13 @@ function fightProfile(c){
 function fishing(dt){
  if(!cast)return;cast.age+=dt;
  if(phase==="throw"&&cast.age>.53){phase="wait";sound.play("water");updateHUD();}
+ if(rigTick(dt))return;
  if(phase==="wait"&&cast.age>cast.bite){if(!cast.fish){resetCast();say("Cisza na wodzie. Sprawdź pory żerowania w poradniku.");}else{phase="bite";sound.play("bite");}updateHUD();}
  if(phase==="bite"&&cast.age>cast.bite+fightProfile(cast).window){resetCast();say("Ryba wypluła przynętę. Zatnij tuż po zanurzeniu spławika.");updateHUD();}
  if(phase!=="fight")return;
  const c=cast,power=1+Math.min(1.8,c.fish.mass*.083)/(1+strength()*.11);c.fightAge+=dt;
  const q=fightProfile(c),surge=q.pull*(.10+.43*q.load)+.065*Math.sin(c.fightAge*4.7);
- c.tension=sat(c.tension+dt*(held?(.53+.19*q.load+surge)*power/stat("line"):-.43-.14*q.load+surge*.55));
+ c.tension=sat(c.tension+dt*(held?(.53+.19*q.load+surge)*power/stat("line")*(.55+life.summer.drag*.009):-.43-.14*q.load+surge*.55));
  if(held){
   life.energy=Math.max(0,life.energy-dt*(.32+.35*q.load));
   if(c.tension>=q.low&&c.tension<=q.high)c.progress+=dt*(.42-.17*q.load)*stat("reel")*(1+strength()*.048)/(power+.3*q.size);
@@ -217,18 +252,16 @@ function swimmingFish(m,id,x,y,z,heading,size,t){
 }
 function makeScene(t){
  if(me.room)return innVisitors(t);
- const m=new Geometry();let k=0;
+ nearPeople.length=0;const m=new Geometry(true);let k=0;
  for(const p of traffic(t)){
   if(p.sail)sailboat(m,p.x,p.z,p.a,t,k?0xd5a981:0xeadcc1);
   else {m.at(p.x,.035+Math.sin(t*1.9+k)*.035,p.z,p.a);boatDetail(m,false,t,false);
-   const tip=angler(m,p.x,.17,p.z,p.a+[.7,-.7][k%2],k%2?0x806844:0x687779,0,.14,true);
-   m.at(0,0,0);looseLine(m,tip,add([p.x,.06,p.z],mul(F(p.a+.7),6)),0xa5ad98,.3);
+   anglersAtWork(m,p.x,.17,p.z,p.a+[.7,-.7][k%2],k%2?0x806844:0x687779,true,22+k-2,t);
   }wake(m,p.x,p.z,p.a,p.sail?1.24:.82,t);k++;
  }
  for(let i=0;i<3;i++){
   const [x,z]=polar(lake(),[1.02,2.14,-.7][i],1.031),face=Math.atan2(-x,z);
-  const tip=angler(m,x,landY(x,z),z,face,[0x8d674e,0x65777d,0x8a814e][i],0,.12+.11*Math.sin(t*.6+i),false);
-  m.at(0,0,0);looseLine(m,tip,add([x,.03,z],mul(F(face),8)),0xa3b3a2,.25);
+  anglersAtWork(m,x,landY(x,z),z,face,[0x8d674e,0x65777d,0x8a814e][i],false,19+i,t);
  }
  if(life.gear.boat){m.at(boat.x,.04+Math.sin(t*1.7)*.027,boat.z,boat.a);boatDetail(m,life.gear.boat==="silnik",t,Math.abs(boat.speed)>.5);}
  if(life.owned.includes("grill")){
@@ -238,18 +271,20 @@ function makeScene(t){
   for(const k of [-1,1])for(const j of [-1,1])m.pole([k*.31,.68,j*.21],[k*.4,0,j*.27],.036,.036,0x6a6a5e);
  }
  m.at(v.camp.x,v.camp.y,v.camp.z);
+ m.material=4;
  for(let i=0;i<5;i++)m.pole([Math.sin(i*2.3)*.19,.18,Math.cos(i*2.2)*.15],[Math.sin(t*3+i)*.11,.49+.24*(1+Math.sin(t*5+i)),Math.cos(i)*.1],.13,0,i%2?0xfbb84b:0xda7031,5);
- const bend=phase==="throw"?Math.sin(sat(cast.age/.56)*Math.PI)*1.38:phase==="fight"?.74+.09*Math.sin(t*6):.10;
- const base=me.aboard?.19+.055*Math.sin(t*1.7)+Math.sin(boarding*Math.PI)*.62:me.y;
- let tip;
- if(me.cycling)m.instance(cycleModel(stat("coat"),0xa5573e,Math.floor(walkCycle*.65)%10,0),me.x,base,me.z,me.a);
- else tip=angler(m,me.x,base,me.z,me.a,stat("coat"),walkCycle,bend,me.aboard,!life.rodStowed);m.at(0,0,0);
- if(cast){
-  let f=phase==="fight"?cast.progress*.91:0,px=lerp(cast.x,me.x,f),pz=lerp(cast.z,me.z,f);
+ m.material=0;
+ // The title screen has its own landscape shot. Never spawn a player model.
+ const tip=!inMenu&&(trophy||me.driving||me.cycling||!life.rodStowed||cast)?handTackle(m,t):null;
+ m.at(0,0,0);
+ if(cast&&tip){
+  let f=reelFraction(),px=lerp(cast.x,me.x,f),pz=lerp(cast.z,me.z,f);
   const b=phase==="throw"?sat(cast.age/.53):1;px=lerp(tip[0],px,b);pz=lerp(tip[2],pz,b);
   let py=lerp(tip[1],.13,b)+Math.sin(b*Math.PI)*2.65+.034*Math.sin(t*3.23);
   if(phase==="bite")py-=.14+.096*Math.sin(t*12);
-  m.oval(px,py,pz,.078,.125,.078,0xe5d4a9,7);m.pole([px,py+.075,pz],[px,py+.34,pz],.033,.028,0xc14929,5);
+  if(cast.method==="bottom")py-=b*.18;
+  else if(cast.method==="spin"){m.oval(px,py-.085,pz,.053,.019,.078,0xd3be7a,8);}
+  else{m.oval(px,py,pz,.056,.112,.056,0xe5d4a9,9);m.pole([px,py+.075,pz],[px,py+.34,pz],.027,.023,0xc14929,7);}
   looseLine(m,tip,[px,py+.09,pz],0xb0bcac,phase==="fight"?.04:.22);
   if(phase==="fight"&&cast.fish){
    const size=.46+Math.sqrt(cast.fish.mass)*.27;
@@ -258,36 +293,21 @@ function makeScene(t){
   }
   if(b===1){const radius=.25+(t*.45%1);m.ring(px,.026,pz,radius,.017,0x8ab9b0);}
  }else{
-  const p=targetPoint();if(!me.cycling&&!life.rodStowed&&p.valid){m.ring(p.x,.036,p.z,.42,.042,0xf2d9a1);m.ring(p.x,.037,p.z,.075,.026,0xe9cc92);}
+  const p=targetPoint();
+  if(!trophy&&!photoPending&&!inMenu&&!me.cycling&&!life.rodStowed&&p.valid){
+   const size=Math.min(1.24,Math.max(1,range/16));
+   m.ring(p.x,.036,p.z,.44*size,.064*size,0xffebb2);
+   m.ring(p.x,.037,p.z,.073*size,.057*size,0xf4dd9e);
+  }
  }
- drawWildlife(m,t);
+ holidayScene(m,t);drawWildlife(m,t);
  drawVillagers(m,t);
- townPeople(m,t);
+ townPeople(m,t);peopleShadows();
  drawCycles(m,t);
- drawRoute(m);
- const remembered=markedReport();if(remembered){m.at(0,0,0);m.ring(remembered.x,.047,remembered.z,1.28,.075,0xf2bb68);}
- return m;
+ if(!photoPending&&!inMenu)drawRoute(m);
+ const remembered=markedReport();if(remembered&&!photoPending&&!inMenu){m.at(0,0,0);m.ring(remembered.x,.047,remembered.z,1.28,.075,0xf2bb68);}
+ return m.finish();
 }
-function cameraView(dt){
- if(me.room)return roomCamera();
- const focus=cast&&phase!=="throw"?1:0;zoom=lerp(zoom,focus,sat(3.4*dt));
- let origin=[me.x,me.aboard?.42:me.y,me.z],f=F(cam),r=R(cam);
- const shoulder=sat(cv.clientWidth/Math.max(1,cv.clientHeight),.30,1);
- let eye=add(add(origin,mul(f,me.aboard?-6.45:-5.35)),mul(r,1.30*shoulder));eye[1]+=2.74+pitch;
- let target=add(add(origin,mul(f,8.4)),mul(r,1.02*shoulder));target[1]+=1.24;
- if(cast&&zoom>.001){let prog=phase==="fight"?cast.progress*.91:0;
-  const b=[lerp(cast.x,me.x,prog),.17,lerp(cast.z,me.z,prog)],dir=norm([b[0]-me.x,0,b[2]-me.z]);
-  let close=add(b,mul(dir,-5.12));close[1]=1.58;
-  eye=eye.map((n,i)=>lerp(n,close[i],zoom));target=target.map((n,i)=>lerp(n,b[i]+(i===1?.47:0),zoom));
- }
- const sway=(life.buzz/100)**1.35,rock=Math.sin(elapsed*1.2)*sway;
- eye=add(eye,mul(r,.26*rock));target=add(target,mul(r,-.49*rock));target[1]+=.12*sway*Math.sin(elapsed*1.72);
- eye[1]=Math.max(eye[1],landY(eye[0],eye[2])+.36);
- if(!me.aboard&&zoom<.01&&life.lake===2){
-  const head=[me.x,me.y+1.64,me.z];let safe=1;
-  for(let i=1;i<=12;i++){const u=i/12,x=lerp(head[0],eye[0],u),z=lerp(head[2],eye[2],u);
-   if(lerp(head[1],eye[1],u)<landY(x,z)+.20){safe=(i-1)/12;break;}}
-  if(safe<1)eye=head.map((n,i)=>lerp(n,eye[i],safe));
- }
- return {eye,target,fov:lerp(.91,.73,zoom)};
+function cameraView(){
+ return me.room?roomCamera():eyeCamera();
 }

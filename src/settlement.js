@@ -32,10 +32,12 @@ function cottage(m,x,z,i){
   m.box(xx,1.11,-d*.51,.79,.78,.13,0xe2d4b7);m.box(xx,1.19,-d*.51-.072,.62,.62,.025,0x718f8c);
   m.box(xx,1.18,-d*.51-.091,.037,.65,.027,trim);m.box(xx,1.49,-d*.51-.091,.66,.035,.027,trim);
  }
+ villageDetails(m,w,d,i);
  m.box(w*.22,2.83,d*.19,.35,.95,.4,0x9e7558);m.box(w*.22,3.75,d*.19,.42,.12,.45,0x785c49);
 }
 function buildTown(m){
- const p=townSite(),inn=innSite();plazaLots.forEach(([x,z],i)=>cottage(m,p.x+x,p.z+z,i));m.at(0,0,0);
+ const p=townSite(),inn=innSite();m.material=3;plazaLots.forEach(([x,z],i)=>cottage(m,p.x+x,p.z+z,i));m.at(0,0,0);
+ m.material=1;
  const road=(a,b,width)=>{
   const len=Math.hypot(b.x-a.x,b.z-a.z),nx=-(b.z-a.z)/len*width,nz=(b.x-a.x)/len*width;let last;
   for(let i=0;i<=16;i++){const x=lerp(a.x,b.x,i/16),z=lerp(a.z,b.z,i/16);
@@ -45,6 +47,7 @@ function buildTown(m){
  const lane=townLane();for(let j=1;j<lane.length;j++)road(lane[j-1],lane[j],1.35);
  for(const [x,z] of plazaLots)road(p,{x:p.x+x,z:p.z+z+(z>0?-2.1:2.1)},.70);
  m.at(p.x,p.y,p.z);m.pole([0,.04,0],[0,.085,0],5.3,5.3,0xb6a27b,28);
+ m.material=0;
  for(const side of [-1,1]){m.box(side*4,.42,1,1.76,.09,.39,0x946e48);for(const k of [-1,1])m.box(side*4+k*.67,0,1,.12,.44,.29,0x74604a);}
  for(const k of [-1,1])m.pole([k*4,-.04,-2.8],[k*4,3.25,-2.8],.068,.058,0x796040,8);
  for(let j=0;j<16;j++){const x=-4+j*.5,y=3.25-.40*Math.sin(Math.PI*j/16),y2=3.25-.40*Math.sin(Math.PI*(j+1)/16);
@@ -64,13 +67,21 @@ function townPeople(m,t){
  if(life.time<5){m.at(0,0,0);return;}
  for(let i=0;i<6;i++){
   const r=residents[i],a=t*(dance?.73:.075)+i*2.28;
-  let x,z,heading,step;
-  if(dance&&i<4){const pair=i>>1,turn=t*.69+pair*1.8+(i%2)*Math.PI;x=(pair?1.65:-1.48)+Math.cos(turn)*.66;z=.05+Math.sin(turn)*.66;heading=Math.atan2(-Math.cos(turn),Math.sin(turn));step=Math.sin(t*5.3+i)*.49;}
-  else if(dance){x=i===4?-1.0:2.1;z=-2.25;heading=Math.PI;step=.08*Math.sin(t*4);}
-  else{const [hx,hz]=plazaLots[i],u=(1-Math.cos(a))*.5,dx=hx*.73,dz=hz*.70;x=lerp(dx,2.50-i*.48,u);z=lerp(dz,-1.1+i%3*.7,u);heading=Math.atan2((2.5-i*.48-dx)*Math.sin(a),-( -1.1+i%3*.7-dz)*Math.sin(a));step=Math.sin(t*3.6+i)*Math.abs(Math.sin(a));}
-  const q=Math.round(step*3),key="town/"+i+"/"+q;
-  if(!poseCache.has(key)){const model=pedestrianModel(r,q/3,false,true);model.data=new Float32Array(model.data);poseCache.set(key,model);}
-  const y=landY(p.x+x,p.z+z)+.09;m.instance(poseCache.get(key),p.x+x,y,p.z+z,heading,r.height);
+  let x,z,heading,gait,stride;
+  if(dance&&i<4){
+   const pair=i>>1,turn=t*.69+pair*1.8+(i%2)*Math.PI;
+   x=(pair?1.65:-1.48)+Math.cos(turn)*.66;z=.05+Math.sin(turn)*.66;
+   heading=Math.atan2(-Math.cos(turn),Math.sin(turn))+.15*Math.sin(t*4.14);
+   gait=t*.79+i*.5;stride=.6;
+  }else if(dance){
+   x=i===4?-1.0:2.1;z=-2.25;heading=Math.PI+.07*Math.sin(t*3);gait=t*.8;stride=.11;
+  }else{
+   const schedule=workRoute(i,t);
+   if(schedule)animateWalker(m,i,schedule,6+i);
+   continue;
+  }
+  const y=landY(p.x+x,p.z+z)+.09;
+  animateWalker(m,i,{x:p.x+x,y,z:p.z+z,a:heading,gait,stride,time:t},6+i);
   if(dance&&i===4){m.at(p.x+x,y,p.z+z,heading);m.box(0,.97,-.18,.41,.24,.18,0x8d463b);for(let j=-3;j<=3;j++)m.box(j*.037,1.0,-.279,.016,.18,.02,0xcaa88a);}
  }
  m.at(0,0,0);

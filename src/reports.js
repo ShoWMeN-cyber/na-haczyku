@@ -14,9 +14,9 @@ function markedReport(){
  if(!tip||tip.lake!==life.lake||tip.day!==life.day||tip.period!==period(life.time)||![0,1].includes(tip.speaker))return null;
  return dailyReport(tip.speaker);
 }
-function tableDialogue(){
+function replyText(){
  const {speaker,topic}=conversation,locals=localInn().guests,r=dailyReport(speaker),f=fish[r.id],name=f[0].toLocaleLowerCase("pl"),bait={robak:"robaka",kukurydza:"kukurydzę",błystka:"błystkę",plankton:"kostkę planktonową"}[f[5]];
- const activeMark=markedReport()?.slot===r.slot;
+
  const nextHour={świt:10,dzień:17,wieczór:21,noc:5}[r.period],next=dailyReport(speaker,nextHour,life.day+(nextHour<=life.time?1:0));
  const lines=speaker===0?{
   hello:"Przysuń krzesło. Ja zwykle łowię z brzegu. Co chcesz wiedzieć?",
@@ -44,7 +44,12 @@ function tableDialogue(){
    later:"Around "+hour+" I’d go after "+laterName+". Try casting "+laterSpot+"."
   });
  }
+ return lines[topic];
+}
+function tableDialogue(line=replyText()){
+ const {speaker,topic}=conversation,locals=localInn().guests;
+ const activeMark=markedReport()?.slot===dailyReport(speaker).slot;
  const quote=language==="en"?"“":"„";
  const person=(i)=>'<button data-do="speaker|'+i+'" aria-pressed="'+(i===speaker)+'">'+locals[i]+'</button>';
- return '<div class="company">'+person(0)+person(1)+'<button class="stand" data-do="stand">Wstań</button></div><p aria-live="polite"><b>'+locals[speaker]+'</b> '+quote+lines[topic]+'”</p><div class="questions">'+btn("Gdzie biorą?","ask|spot")+btn("Na co łowić?","ask|bait")+btn("A później?","ask|later")+(["spot","bait"].includes(topic)?btn(activeMark?"Na mapie ✓":"Zaznacz łowisko","pinFish",activeMark):"")+'</div>';
+ return '<div class="company">'+person(0)+person(1)+'<button class="stand" data-do="stand">Wstań</button></div><p aria-live="polite"><b>'+locals[speaker]+'</b> '+quote+line+'”</p><div class="questions">'+btn("Gdzie biorą?","ask|spot")+btn("Na co łowić?","ask|bait")+btn("A później?","ask|later")+(["spot","bait"].includes(topic)?btn(activeMark?"Na mapie ✓":"Zaznacz łowisko","pinFish",activeMark):"")+'</div>';
 }

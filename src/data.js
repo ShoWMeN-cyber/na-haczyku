@@ -53,6 +53,8 @@ const stock={
 };
 const startEquip={rod:"leszczyna",reel:"mlynek",line:"nylon",hook:"maly",bait:"robak",coat:"oliwka",boat:null};
 stock.plankton=["Kostka planktonowa","bait",48,1,"Powoli uwalnia zanętę na tołpygę"];
+stock.net=["Podbierak","kit",55,1,"Podebranie ryby od 82% holu"];
+stock.kombi=["Kombi 1987","kit",850,1,"Bagażnik"];
 stock.skladak=["Składak turystyczny","kit",240,1,"Rower na drogi i leśne ścieżki · do 25 km/h"];
 groups.kit="Obóz i rower";
 const quests=[
@@ -80,7 +82,7 @@ const specials=[
 const beers={jasne:{name:"Jasne pełne",description:"Złociste piwo z lokalnego browaru · kufel 0,5 l",price:9,buzz:19},porter:{name:"Porter bałtycki",description:"Ciemne, słodowe piwo · pokal 0,33 l",price:14,buzz:32}};
 function buzzLabel(){return life.buzz<1?"Trzeźwy":life.buzz<35?"Lekko podchmielony":life.buzz<70?"Podchmielony":"Mocne upojenie";}
 const saveID="przystan-rpg-v1";
-function newLife(){return {lake:0,time:7+1/3,day:1,cash:25,energy:100,buzz:0,xp:0,fish:[],food:{sand:1,tin:0,stew:0,grilled:0},owned:Object.values(startEquip).filter(Boolean),gear:{...startEquip},counts:{},paid:[],tutorial:true,firstBoat:true};}
+function newLife(){return {summer:newSummer(),lake:0,time:7+1/3,day:1,cash:25,energy:100,buzz:0,xp:0,fish:[],food:{sand:1,tin:0,stew:0,grilled:0},owned:Object.values(startEquip).filter(Boolean),gear:{...startEquip},counts:{},paid:[],tutorial:true,firstBoat:true};}
 function readLife(key){
  try{
   const d=JSON.parse(localStorage.getItem(key));
@@ -90,7 +92,7 @@ function readLife(key){
   if(![d.time,d.day,d.xp,d.cash].every(Number.isFinite)||d.fish.some(e=>!fish[e?.id]||!Number.isFinite(e.mass)||!Number.isFinite(e.value)))return null;
   const catches=d.fish.map(e=>({...e,value:fishValue(e.id,e.mass)}));
   if(d.position?.cast?.fish){const e=d.position.cast.fish;if(fish[e.id]&&Number.isFinite(e.mass))e.value=fishValue(e.id,e.mass);}
-  return {...base,...d,fish:catches,buzz:Number.isFinite(d.buzz)?sat(d.buzz,0,100):0,gear,food:{...base.food,...d.food}};
+  return {...base,...d,summer:{...base.summer,...d.summer},fish:catches,buzz:Number.isFinite(d.buzz)?sat(d.buzz,0,100):0,gear,food:{...base.food,...d.food}};
  }catch{return null;}
 }
 function loadLife(){return readLife(saveID)||newLife();}
@@ -148,9 +150,9 @@ function pickFish(depth,boat,point){
  const ids=eligibleFish(depth,boat);
  if(!ids.length)return null;
  const tips=point?[dailyReport(0),dailyReport(1)]:[];
- const weights=ids.map(id=>Math.exp(-Math.abs(fish[id][6]-depth)*4)*(fish[id][5]===life.gear.bait?4:1)*
+ const weights=ids.map(id=>(life.summer.method==="spin"?(fish[id][5]==="błystka"?7:.31):life.summer.method==="bottom"?(fish[id][6]>.44?3:.6):1)*Math.exp(-Math.abs(fish[id][6]-depth)*4)*(fish[id][5]===life.gear.bait?4:1)*
   (tips.some(t=>t.id===id&&Math.hypot(point.x-t.x,point.z-t.z)<6)?3.5:1));
  let n=Math.random()*weights.reduce((a,b)=>a+b,0);
  return ids.find((_,i)=>(n-=weights[i])<=0)||ids.at(-1);
 }
-function passTime(hours){let t=life.time+hours;life.day+=Math.floor(t/24);life.time=t%24;life.buzz=Math.max(0,life.buzz-hours*13);}
+function passTime(hours,rest=false){condition(hours,rest);let t=life.time+hours;life.day+=Math.floor(t/24);life.time=t%24;life.buzz=Math.max(0,life.buzz-hours*13);}

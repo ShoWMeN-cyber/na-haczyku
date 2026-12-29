@@ -3,14 +3,17 @@ const skyTypes=[
  {name:"Zachmurzenie",cloud:.74,rain:0,haze:.17,wind:.39},
  {name:"Przelotny deszcz",cloud:.95,rain:.86,haze:.51,wind:.67},
  {name:"Wietrznie",cloud:.38,rain:0,haze:.09,wind:.97},
- {name:"Mgła",cloud:.53,rain:0,haze:.97,wind:.10}
+ {name:"Mgła",cloud:.53,rain:0,haze:.97,wind:.10},
+ {name:"Burza",cloud:1,rain:1,haze:.58,wind:.94}
 ];
-const weatherFronts=[0,1,2,3,0,4,1,0,3,2,1,0,3,4,0,1,2,1,3];
+const weatherFronts=[0,1,2,3,0,4,1,0,3,2,1,0,3,4,0,1,5,1,3];
 function weatherAt(day=life.day,hour=life.time,id=life.lake){
  const t=((day-1)*24+hour-7-1/3)/.62+[0,4,7][id]+weatherFronts.length*5;
  const block=Math.floor(t),phase=t-block,blend=sat((phase-.66)/.34),s=blend*blend*(3-2*blend);
  const first=skyTypes[weatherFronts[block%weatherFronts.length]],next=skyTypes[weatherFronts[(block+1)%weatherFronts.length]];
- return {name:s>.5?next.name:first.name,cloud:lerp(first.cloud,next.cloud,s),rain:lerp(first.rain,next.rain,s),haze:lerp(first.haze,next.haze,s),wind:lerp(first.wind,next.wind,s)};
+ const storm=lerp(first===skyTypes[5]?1:0,next===skyTypes[5]?1:0,s);
+ const damp=Math.max(0,...[1,2,3,4].map(n=>skyTypes[weatherFronts[(block-n)%weatherFronts.length]].rain*(1-(n-1+phase)/4)));
+ return {storm,damp:Math.max(damp,lerp(first.rain,next.rain,s)),dawn:Math.exp(-((hour-5.8)**2)/2.4),name:s>.5?next.name:first.name,cloud:lerp(first.cloud,next.cloud,s),rain:lerp(first.rain,next.rain,s),haze:lerp(first.haze,next.haze,s),wind:lerp(first.wind,next.wind,s)};
 }
 const rainFS=`precision mediump float;
 varying vec2 uv;uniform float clock,intensity;uniform vec2 resolution;
@@ -22,3 +25,9 @@ float streak(vec2 p,float seed){
 void main(){vec2 p=uv*vec2(resolution.x/resolution.y,1.);
  float alpha=streak(p*vec2(27.,4.8),1.)*.39+streak(p*vec2(45.,8.0)+.37,3.)*.22;
  gl_FragColor=vec4(.79,.85,.88,alpha*intensity);}`;
+
+function lightningAt(t){
+ const phase=(t+2.17)%14.7;
+ return Math.exp(-phase*6.2)+.32*Math.exp(-Math.abs(phase-.31)*14);
+}
+addEnglish("Burza|Thunderstorm");

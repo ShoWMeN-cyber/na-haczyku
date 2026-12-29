@@ -1,6 +1,6 @@
 const cyclePoses=new Map();
-function cycleModel(coat,paint,step,style){
- const key=[coat,paint,step,style].join("/");
+function cycleModel(coat,paint,step,style,far=false){
+ const key=[coat,paint,step,style,far].join("/");
  if(cyclePoses.has(key))return cyclePoses.get(key);
  const m=new Geometry(),metal=0xa6aaa2,tire=0x363d38,angle=step*TAU/10;
  for(const z of [-.58,.53]){
@@ -20,16 +20,19 @@ function cycleModel(coat,paint,step,style){
  tube(head,[0,1.07,-.46],.021,metal);tube([-.24,1.08,-.46],[.24,1.08,-.46],.019,metal);
  m.oval(0,.875,.20,.126,.049,.144,0x493d32,8);tube(seat,[0,.89,.20],.02,metal);
  m.box(0,.70,.55,.21,.027,.33,metal);m.oval(0,.61,.77,.032,.045,.019,0xb55d48,6);
- m.oval(0,.90,.166,.167,.10,.13,0x535746,8);
- m.at(0,.915,.12);personJacket(m,0,coat,.207,true);personHead(m,0,style,0x655742,style===0);
+
+ m.distant=far;
+ m.faceId=style?residentFace(15+style):0;
+ m.at(0,.915,.12);personJacket(m,0,coat,.207,style===0,style);personHead(m,0,style,0x655742,style===0);
  m.at(0,0,0);
  for(const k of [-1,1]){
   const a=angle+(k===1?0:Math.PI),foot=[k*.14,.36+.134*Math.sin(a),.035+.134*Math.cos(a)],knee=[k*.143,.61+.066*Math.sin(a),-.16+.10*Math.cos(a)];
-  tube([k*.086,.91,.17],knee,.084,0x565c4d);tube(knee,foot,.062,0x565c4d);
-  m.oval(foot[0],foot[1],foot[2]-.044,.067,.053,.108,0x443f37,7);
+  trousers(m,[k*.094,.91,.147],knee,foot,style%2?0x354452:0x565c4d,0,.12);
+  walkingShoe(m,add(foot,[0,.047,0]),k,style,0,.025);
   tube(crank,foot,.014,metal);m.box(foot[0],foot[1]-.065,foot[2],.13,.025,.073,tire);
-  const elbow=[k*.22,1.15,-.10],hand=[k*.215,1.09,-.45];
-  tube([k*.18,1.30,.10],elbow,.070,coat);tube(elbow,hand,.056,coat);m.oval(...hand,.045,.047,.047,skinTones[style],6);
+  const elbow=[k*.22,1.15,-.10],hand=[k*.212,1.115,-.382];
+  garmentArm(m,[k*m.outfit.shoulder,1.30,.10],elbow,hand,coat,complexions[m.faceId],style===2);
+  residentGrip(m,[k*.19,1.08,-.46],[-k,0,0],[0,1,0],hand,complexions[m.faceId],.019);
  }
  m.data=new Float32Array(m.data);cyclePoses.set(key,m);return m;
 }
@@ -38,13 +41,18 @@ function drawCycles(m,t){
  routes.forEach(([a,b],i)=>{
   if(life.time<5||life.time>=22)return;
   const phase=t*[.084,.07,.046][i]+i*2.63,u=(1-Math.cos(phase))*.5;
-  const ang=lerp(a,b,u),p=trailPoint(ang),q=trailPoint(ang+(Math.sin(phase)>=0?.003:-.003));
+  const ang=lerp(a,b,u),p=trailPoint(ang),q=trailPoint(ang+.003);
   if(Math.hypot(p.x-me.x,p.z-me.z)>64)return;
-  m.instance(cycleModel(residents[i+1].coat,colors[i],Math.round(t*6.4+i)%10,i+1),p.x,p.y+.045,p.z,Math.atan2(q.x-p.x,p.z-q.z));
+  registerPerson(p.x,p.y,p.z,ang);
+  if(behindEye(p.x,p.z,3))return;
+  const turn=easeWalk(.5-Math.sin(phase)*5);
+  const pedal=(1-Math.cos(phase))*(b-a)*lake().rx*1.03+i;
+  const frame=Math.floor(pedal),model=j=>cycleModel(residents[i+1].coat,colors[i],j%10,i+1,Math.hypot(p.x-me.x,p.z-me.z)>12);
+  m.between(model(frame),model(frame+1),pedal-frame,p.x,p.y+.045,p.z,Math.atan2(q.x-p.x,p.z-q.z)+Math.PI*turn);
  });
 }
 function toggleCycle(){
- if(!life.owned.includes("skladak")||me.aboard||me.room||phase!=="idle"||book.open||inMenu)return;
+ if(me.driving||trophy||!life.owned.includes("skladak")||me.aboard||me.room||phase!=="idle"||book.open||inMenu)return;
  me.cycling=!me.cycling;keys.clear();resetStick();sceneTick=-1;
  if(me.cycling)sound.tone(1130,865,.15,.065);
  say(me.cycling?"Wsiadasz na składak. Kieruj tak jak podczas chodzenia.":"Składasz rower i idziesz pieszo.");save();updateHUD();

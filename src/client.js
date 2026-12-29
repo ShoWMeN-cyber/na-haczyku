@@ -1,9 +1,11 @@
 function handle(action){
  const [op,id]=action.split("|");
  let updated=true;
+ if(summerAction(op,id))return;
  if(["store","overwrite","restore","restart"].includes(op)){saveAction(op,id);return;}
  if(op==="open"){openBook(id);return;}
  if(op==="back"){closeBook();return;}
+ if(op==="photo"){takePhoto();return;}
  if(op==="language"){setLanguage(id);return;}
  if(op==="rod"){toggleRod();return;}
  if(op==="cycle"){toggleCycle();return;}
@@ -13,11 +15,12 @@ function handle(action){
  if(op==="exitInn"&&me.room){exitInn();return;}
  if(op==="stand"&&me.room?.seated){setRoomSeat(false);return;}
  if(op==="route"&&["restaurant","home","town"].includes(id)&&!me.aboard&&phase==="idle"){
-  if(me.room)exitInn();me.guide=id;closeBook();save();updateHUD();return;
+  if(me.room)exitInn();if(me.driving)toggleDrive();me.guide=id;closeBook();save();updateHUD();return;
  }
  if(me.room?.seated&&["ask","speaker","pinFish"].includes(op)){
   if(op==="speaker"&&["0","1"].includes(id))conversation={speaker:Number(id),topic:"hello"};
-  if(op==="ask"&&["spot","bait","later"].includes(id)){conversation.topic=id;achievementLog().talked=true;}
+  if(op==="ask"&&["spot","bait","later"].includes(id)){conversation.topic=id;anglerBond(conversation.speaker);achievementLog().talked=true;}
+  if(op!=="pinFish")speechLine=null;
   if(op==="pinFish"&&conversation.topic!=="hello"){const t=dailyReport(conversation.speaker);life.fishingTip={lake:t.lake,day:t.day,period:t.period,speaker:conversation.speaker};}
   lastConversation="";updateHUD();save();return;
  }
@@ -38,6 +41,7 @@ function handle(action){
    life.cash-=item[2];life.owned.push(id);sound.play("buy");
   }
   if(g!=="kit")life.gear[g]=id;
+  if(g==="bait"&&life.summer.method==="spin"&&id!=="błystka")life.summer.method="float";
   range=Math.min(range,stat("rod"));
  }else if(op==="reward"&&where==="quests"){
   const q=quests.find(q=>q[0]===id);
@@ -49,24 +53,24 @@ function handle(action){
   const e=life.fish[Number(id)];if(!e)return;life.cash+=e.value;life.fish.splice(Number(id),1);sound.play("buy");
  }else if(op==="buyFish"&&where==="restaurant"){
   const e=marketFish(id);if(life.cash<e.price)return;life.cash-=e.price;life.fish.push({id:e.id,mass:e.mass,value:e.value});sound.play("buy");
- }else if(op==="buyFood"&&where==="restaurant"){
+ }else if(op==="buyFood"&&["restaurant","grocer"].includes(where)){
   const cost=foods[id][1];if(life.cash<cost)return;life.cash-=cost;life.food[id]++;sound.play("buy");
  }else if(op==="drink"&&where==="restaurant"){
   const b=beers[id];if(!b||life.cash<b.price||life.buzz>=100)return;
   life.cash-=b.price;life.buzz=Math.min(100,life.buzz+b.buzz);sound.play("buy");
   say(b.name+" · "+buzzLabel());
  }else if(op==="special"&&where==="restaurant"){
-  const s=specials[life.lake];if(life.cash<s.price||life.energy>=100)return;
+  const s=specials[life.lake];if(life.cash<s.price||life.energy>=100&&life.summer.hunger<1)return;life.summer.hunger=Math.max(0,life.summer.hunger-46);
   life.cash-=s.price;life.energy=Math.min(100,life.energy+s.energy);sound.play("buy");
  }else if(op==="eat"&&where==="bag"){
-  if(id==="tin"||!life.food[id]||life.energy>=99.99)return;life.food[id]--;life.energy=sat(life.energy+foods[id][2],0,100);
+  if(id==="tin"||!life.food[id]||life.energy>=99.99&&life.summer.hunger<1)return;life.summer.hunger=Math.max(0,life.summer.hunger-foods[id][2]*1.18);life.food[id]--;life.energy=sat(life.energy+foods[id][2],0,100);
  }else if(op==="heat"&&where==="camp"){
   if(life.food.tin<1)return;life.food.tin--;life.food.stew++;passTime(5/60);say("Gorąca fasolka jest w plecaku.");
  }else if(op==="cook"&&where==="camp"){
   if(!life.owned.includes("grill")||!life.fish[Number(id)])return;
   life.fish.splice(Number(id),1);life.food.grilled++;life.counts.oboz=(life.counts.oboz||0)+1;passTime(.25);say("Pieczona ryba jest w plecaku.");
  }else if(op==="sleep"&&where==="sleep"){
-  const delta=(Number(id)-life.time+24)%24||24;passTime(delta);life.time=Number(id);life.energy=100;save();closeBook();say("Pobudka · "+clockText()+" · "+period(life.time));return;
+  const delta=(Number(id)-life.time+24)%24||24;passTime(delta,true);life.time=Number(id);life.energy=100;save();closeBook();say("Pobudka · "+clockText()+" · "+period(life.time));return;
  }else updated=false;
  if(updated){save();drawBook();updateHUD();}
 }
@@ -115,6 +119,7 @@ function updateHUD(){
  const place=findPlace(),location=me.aboard?stock[life.gear.boat][0]:place==="pier"?"Pomost":v[place]?.label||"Brzeg";
  $("location").textContent=ui(lake().region+" · "+weatherAt().name+" · "+location+(life.buzz>=1?" · "+buzzLabel():""));
  const interactLabels={pier:life.gear.boat?"Wsiądź do łodzi":"Przystań",land:"Przybij do pomostu",home:"Wejdź do domu rybaka",restaurant:"Wejdź do restauracji",camp:"Namioty i ognisko"};
+ for(const door of villageDoors())interactLabels[door.id]=door.label;
  interactLabels.home="Wejdź · "+localInn().home;
  interactLabels.town="Plac · "+villageEvent();
  interactLabels.restaurant=me.room?(me.room.z>3.1&&Math.abs(me.room.x)<.9?"Otwórz drzwi na taras":Math.hypot(me.room.x+.72,me.room.z-.49)>2.5?"Podejdź do stolika":"Usiądź z wędkarzami"):"Wejdź · "+localInn().name;
@@ -122,11 +127,13 @@ function updateHUD(){
  $("ride").hidden=!life.owned.includes("skladak")||!!me.room||me.aboard||phase!=="idle";
  $("ride").textContent=ui(me.cycling?"Zsiądź z roweru · B":"Wsiądź na składak · B");
  $("interact").hidden=!place||phase!=="idle";if(place)$("interact").innerHTML="<b>"+ui(interactLabels[place])+"</b><kbd>E</kbd>";
- const labels={idle:"Zarzuć wędkę",throw:"Zwiń zestaw",wait:"Zwiń zestaw",bite:"Zatnij!",fight:held?"Zwijasz · puść, by odpuścić":"Przytrzymaj i zwijaj"};
+ const invalidAim=phase==="idle"&&!targetPoint().valid;
+ $("cast").disabled=invalidAim;
+ const labels={idle:invalidAim?"Celuj w wodę":"Zarzuć wędkę",throw:"Zwiń zestaw",wait:"Zwiń zestaw",bite:"Zatnij!",fight:held?"Zwijasz · puść, by odpuścić":"Przytrzymaj i zwijaj"};
  $("cast").firstElementChild.textContent=ui(labels[phase]);$("cast").style.background=phase==="bite"?"#ffae63":phase==="fight"?"#b5c597":"";
  const rodButton=$("toggleRod");rodButton.hidden=!!me.room||!!me.cycling;rodButton.disabled=phase==="fight"||phase==="bite";
  rodButton.firstElementChild.textContent=ui(life.rodStowed?"Wyjmij wędkę":"Schowaj wędkę");
- const atInn=life.rodStowed||!!me.room||me.cycling||["restaurant","town"].includes(place)&&phase==="idle"&&!targetPoint().valid;
+ const atInn=life.rodStowed||!!me.room||me.cycling||["restaurant","town","grocer","shop","cottage"].includes(place)&&phase==="idle"&&!targetPoint().valid;
  $("cast").hidden=atInn;$("rangeLabel").hidden=phase!=="idle"||atInn;$("range").max=stat("rod");$("range").value=range;$("rangeText").textContent=range+" m";$("baitBtn").textContent=ui(stock[life.gear.bait][0]);
  $("fightInfo").hidden=phase==="idle";$("fightInfo").querySelector(".tension").hidden=phase!=="fight";
  $("fishStatus").textContent=ui(phase==="bite"?"Branie!":phase==="fight"?"Napięcie żyłki":phase==="throw"?"Rzut":"Obserwuj spławik");
@@ -134,13 +141,17 @@ function updateHUD(){
  if(phase==="fight"){const q=fightProfile(cast);$("pin").style.left=cast.tension*100+"%";
   $("zone").style.left=q.low*100+"%";$("zone").style.width=(q.high-q.low)*100+"%";
   $("fishStatus").textContent=ui("Hol · trudność "+q.rank+"/5");$("fightProgress").textContent=ui(Math.floor(cast.progress*100)+"% · "+(cast.tension>q.high?"odpuść":cast.tension<q.low?"zwijaj":q.pull>.68?"zryw ryby":"zielone pole"));}
- $("lesson").hidden=!!life.rodStowed||!!me.room||!!me.guide||me.cycling||place==="town"||(!life.tutorial&&!lessonBoat)||!firstHelp||phase!=="idle";
+ const lessonExpired=elapsed>12&&!lessonBoat&&(cv.clientWidth<=610||cv.clientHeight<=540);
+ $("lesson").hidden=lessonExpired||!!life.rodStowed||!!me.room||!!me.guide||me.cycling||place==="town"||(!life.tutorial&&!lessonBoat)||!firstHelp||phase!=="idle";
+ updateSummerHUD();
  $("lessonTitle").textContent=ui(lessonBoat?"Pierwsze wypłynięcie":"Pierwszy połów");
  $("lessonText").textContent=ui(lessonBoat?"Wypłyń na jezioro, zatrzymaj łódź i zarzuć wędkę. Po powrocie wybierz „Przybij do pomostu”.":"Zarzuć wędkę w jasny okrąg. Gdy spławik zanurkuje, zatnij. Podczas holu przytrzymuj i puszczaj zwijanie.");
 }
 function onPrimaryDown(e){
  sound.start();if(e.button!==undefined&&e.button!==0)return;
- if(phase==="fight"){held=true;updateHUD();}else act();
+ if(trophy){handle("stowFish");return;}
+ if(cast?.snagged){handle("free");return;}
+ if(phase==="fight"||phase==="wait"&&cast.method==="spin"){held=true;updateHUD();}else act();
 }
 let reelPointer=null;
 $("cast").addEventListener("pointerdown",e=>{if(reelPointer!==null)return;e.preventDefault();reelPointer=e.pointerId;$("cast").setPointerCapture(e.pointerId);onPrimaryDown(e);});
@@ -159,8 +170,40 @@ $("baitBtn").onclick=()=>openBook("bait");$("interact").onclick=interact;
 $("sound").onclick=()=>{sound.enabled=!sound.enabled;if(sound.enabled)sound.start();if(sound.master)sound.master.gain.value=sound.enabled?.31:0;$("sound").textContent=sound.enabled?"♪":"♩";$("sound").setAttribute("aria-label",ui(sound.enabled?"Wycisz dźwięk":"Włącz dźwięk"));$("sound").style.opacity=sound.enabled?1:.55;};
 $("range").oninput=e=>{range=Number(e.target.value);updateHUD();};
 let dragging=null;
-cv.addEventListener("pointerdown",e=>{if(book.open||inMenu||dragging)return;cv.focus();cv.setPointerCapture(e.pointerId);dragging=[e.clientX,e.clientY,e.pointerId];});
-cv.addEventListener("pointermove",e=>{if(!dragging||dragging[2]!==e.pointerId)return;if(phase==="idle"){cam+=(e.clientX-dragging[0])*.007;pitch=sat(pitch+(e.clientY-dragging[1])*.018,-1.7,3);}dragging=[e.clientX,e.clientY,e.pointerId];});
+function canLook(){
+ return !inMenu&&!book.open&&!me?.room?.seated&&phase==="idle"&&!document.hidden;
+}
+function rotateLook(dx,dy,scale){
+ cam+=dx*scale;pitch=sat(pitch+dy*scale*2.35,-1.7,3);
+}
+function releaseMouse(){
+ if(document.pointerLockElement===cv)document.exitPointerLock();
+}
+function mouseMode(){
+ if(document.pointerLockElement===cv){releaseMouse();return;}
+ if(!canLook())return;
+ if(cv.requestPointerLock){
+  try{const p=cv.requestPointerLock();if(p?.catch)p.catch(()=>{});}catch{}
+ }
+}
+cv.addEventListener("pointerdown",e=>{
+ if(!canLook()||dragging)return;
+ cv.focus({preventScroll:true});
+ if(e.pointerType==="mouse")return;
+ cv.setPointerCapture(e.pointerId);dragging=[e.clientX,e.clientY,e.pointerId];
+});
+cv.addEventListener("pointermove",e=>{
+ if(!dragging||dragging[2]!==e.pointerId)return;
+ if(canLook())rotateLook(e.clientX-dragging[0],e.clientY-dragging[1],.007);
+ dragging=[e.clientX,e.clientY,e.pointerId];
+});
+function mouseLook(e){
+ if(dragging||e.altKey||e.ctrlKey||!canLook())return;
+ const locked=document.pointerLockElement===cv;
+ if(!locked&&(e.target!==cv||e.buttons||e.sourceCapabilities?.firesTouchEvents))return;
+ if(Number.isFinite(e.movementX)&&Number.isFinite(e.movementY))rotateLook(e.movementX,e.movementY,locked?.0026:.0043);
+}
+document.addEventListener("mousemove",mouseLook);
 cv.addEventListener("lostpointercapture",e=>{if(dragging?.[2]===e.pointerId)dragging=null;});
 const stick={x:0,y:0,id:null};
 function resetStick(){stick.x=0;stick.y=0;stick.id=null;$("stick").style.transform="translate(-50%,-50%)";}
@@ -186,18 +229,26 @@ window.addEventListener("keydown",e=>{
  if(e.repeat)return;sound.start();keys.add(e.code);
  if(e.code==="Space")onPrimaryDown(e);
  if(e.code==="KeyE")interact();
+ if(e.code==="KeyL")mouseMode();
+ if(e.code==="KeyP")takePhoto();
+ if(e.code==="KeyT")openBook("phone");
+ if(e.code==="KeyN")handle("net");
+ if(e.code==="KeyX"&&phase==="wait")act();
+ if(e.code==="KeyC")toggleDrive();
+ if(e.code==="BracketLeft"||e.code==="BracketRight")handle("drag|"+(e.code==="BracketLeft"?"−":"+"));
  if(e.code==="KeyR")toggleRod();
  if(e.code==="KeyB")toggleCycle();
  if(e.code==="KeyI")openBook("bag");if(e.code==="KeyM")openBook("map");if(e.code==="KeyH")openBook("guide");
 });
 window.addEventListener("keyup",e=>{keys.delete(e.code);if(e.code==="Space")release();});
-function pauseInput(){keys.clear();dragging=null;held=false;resetStick();prev=0;if(started)save();}
+function pauseInput(){releaseMouse();keys.clear();dragging=null;held=false;resetStick();prev=0;if(started)save();}
 window.addEventListener("blur",pauseInput);document.addEventListener("visibilitychange",pauseInput);window.addEventListener("pagehide",pauseInput);
 let lastMesh=null,sceneTick=-1;
 function loop(now){
  let dt=prev?Math.min(.09,Math.max(0,(now-prev)/1000)):0;prev=now;
  if(!book.open&&!document.hidden&&!inMenu){
-  elapsed+=dt;passTime(dt/135);boarding=Math.max(0,boarding-dt*1.7);move(dt);fishing(dt);sound.tick(elapsed);saveTimer+=dt;
+  if(held&&(phase==="fight"||cast?.method==="spin"))crankRotation=(crankRotation+dt*9*stat("reel"))%TAU;
+  elapsed+=dt;passTime(dt/135);move(dt);fishing(dt);sound.tick(elapsed);ambientSounds(elapsed);permitCheck();saveTimer+=dt;
   if(saveTimer>12){save();saveTimer=0;}
  }
  // The journal covers the scene, so a paused arrangement only needs one draw.
@@ -205,8 +256,9 @@ function loop(now){
  const renderTime=elapsed+(inMenu?menuTime:0),tick=Math.floor(renderTime*(eng.mobile?22:30));
  if(sceneTick!==tick||!lastMesh||eng.width!==cv.width||cv.clientWidth!==eng.cssWidth||cv.clientHeight!==eng.cssHeight){
   sceneTick=tick;lastMesh=makeScene(renderTime);
-  const camera=inMenu&&!me.room?{eye:[-5.2+.85*Math.sin(menuTime*.04),3.45,v.tip+9.4],target:[1.6,2.7,v.tip-20],fov:.94}:cameraView(dt||.033);
+  const camera=inMenu&&!me.room?{eye:[-5.2+.85*Math.sin(menuTime*.04),3.45,v.tip+9.4],target:[1.6,2.7,v.tip-20],fov:.94}:cameraView();
   eng.frame(camera.eye,camera.target,camera.fov,lastMesh,renderTime);eng.cssWidth=cv.clientWidth;eng.cssHeight=cv.clientHeight;
+  if(photoPending)writePhoto();
  }
  if((frameHUD+=dt)>.12){updateHUD();frameHUD=0;}
  requestAnimationFrame(loop);

@@ -32,6 +32,7 @@ function backdrop(m,rnd){
  }
 }
 function boathouse(m,x,z,angle,width){
+ const prior=m.material;m.material=3;
  const y=landY(x,z)-.17,w=width,d=w*.91,h=2.5;
  m.at(x,y,z,angle);m.box(0,-.75,0,w+.25,1.02,d+.2,0x8f8d79);
  for(let j=0;j<10;j++)m.box(0,.27+j*.24,0,w,.238,d,j%3===0?0xa94737:0xb85c43);
@@ -46,7 +47,7 @@ function boathouse(m,x,z,angle,width){
   for(let i=-2;i<3;i++)m.box(k*w*.2+i*.25,.30,d*.535,.021,2.02,.02,0xb3a98b);
   m.box(k*w*.43,.28,d*.522,.15,2.31,.14,0xe3d7b4);
  }
- m.box(0,2.42,d*.526,w*.94,.16,.13,0xe6d8b3);
+ m.box(0,2.42,d*.526,w*.94,.16,.13,0xe6d8b3);m.material=prior;
 }
 function lookout(m,x,z){
  m.at(x,.36,z,.1);

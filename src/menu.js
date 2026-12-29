@@ -1,6 +1,18 @@
 let inMenu=false,started=false,menuTime=0,confirmSlot=0,saveFeedback="",awardToast="";
 let hasAdventure=!!readLife(saveID);
+addEnglish(`Po sąsiedzku|Good neighbour
+Zdobądź 5 punktów reputacji.|Reach 5 reputation points.
+Weekend na podium|On the podium
+Odbierz nagrodę w zawodach.|Collect a tournament prize.
+Mój kawałek brzegu|My own shore
+Kup domek nad jeziorem.|Buy a lakeside cottage.
+Trzy legendy|Three legends
+Złów legendarną rybę na każdym z trzech jezior.|Catch a legendary fish at each lake.`);
 const trophies=[
+ ["fame","Po sąsiedzku","Zdobądź 5 punktów reputacji.",5,()=>life.summer.honour],
+ ["cup","Weekend na podium","Odbierz nagrodę w zawodach.",1,()=>life.summer.medals],
+ ["keys","Mój kawałek brzegu","Kup domek nad jeziorem.",1,()=>Number(Object.values(life.summer.houses).includes("owned"))],
+ ["legends","Trzy legendy","Złów legendarną rybę na każdym z trzech jezior.",3,()=>Object.keys(life.summer.best).length],
  ["first","Pierwszy połów","Wyholuj pierwszą rybę.",1,()=>Number(life.xp>0)],
  ["owner","Własna przystań","Kup pierwszą łódź.",1,()=>Number(life.owned.some(id=>stock[id]?.[1]==="boat"))],
  ["camp","Kuchnia polowa","Upiecz rybę na grillu.",1,()=>life.counts.oboz||0],
@@ -32,6 +44,7 @@ function checkAwards(){
  if(fresh.length){awardToast=fresh.join(" · ");if(started)say("Osiągnięcie · "+awardToast);}
 }
 function showMenu(){
+ releaseMouse();
  inMenu=true;keys.clear();held=false;resetStick();sceneTick=-1;
  $("game").classList.add("at-menu");$("frontMenu").hidden=false;
  $("resumeGame").firstElementChild.textContent=ui(started?"Wróć do gry":hasAdventure?"Kontynuuj wyprawę":"Rozpocznij wyprawę");
