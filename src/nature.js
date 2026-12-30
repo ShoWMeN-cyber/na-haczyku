@@ -3,7 +3,7 @@ function addUndergrowth(m,v){
  const l=lake(),rnd=seeded(591+l.seed*37);
  m.shrubs=[];
  function isPath(x,z){
-  if(inTownClearing(x,z)||innClearing(x,z,v))return true;
+  if(nearHouse(x,z,2)||inTownClearing(x,z)||innClearing(x,z,v))return true;
   if(Math.abs(x)<3.4&&z>v.tip)return true;
   for(const key of ["home","restaurant","camp"]){const p=v[key];if(Math.hypot(p.x-x,p.z-z)<(key==="restaurant"?7.1:5.1))return true;}
   return false;
@@ -146,53 +146,23 @@ function flyingBird(scene,x,y,z,heading,size,flap,color,swallow=false){
  if(!m){m=birdPose(step/6,color,swallow);m.data=new Float32Array(m.data);birdPoses.set(key,m);}
  scene.instance(m,x,y,z,heading,size);
 }
-function birdPose(flap,color,swallow){
- const m=new Geometry(),s=1,body=swallow?0x394949:0xdedcd0;
- m.oval(0,0,0,.093*s,.096*s,.33*s,body,6);
- m.oval(0,.053*s,-.243*s,.073*s,.089*s,.105*s,body,6);
- m.pole([0,.048*s,-.285*s],[0,.039*s,-.42*s],.043*s,.002*s,swallow?0x444440:0xc39c59,4);
- for(const sign of [-1,1]){
-  const root=[sign*.044*s,.026*s,-.07*s],rear=[sign*.052*s,.005,.18*s],elbow=[sign*.51*s,flap*.26*s+.06*s,-.16*s],joint=[sign*.55*s,flap*.25*s,.085*s];
-  const tip=[sign*(swallow?.86:1.07)*s,(flap*.48+.052)*s,(swallow?.28:.19)*s];
-  m.quad(root,elbow,joint,rear,color);
-  m.tri(elbow,tip,joint,swallow?0x2f4243:0x667475);
-  m.tri([0,0,.2*s],[sign*.13*s,.018*s,(swallow?.65:.49)*s],[sign*.03*s,.018*s,.32*s],color);
- }
- return m;
-}
 function drawWildlife(m,t){
  const l=lake(),night=period(life.time)==="noc";
- if(!night){
+ if(!night&&!isIce()){
   for(let i=0;i<5;i++){
    const a=t*(.097+i*.008)+i*1.19+.78,rx=13+i*1.8,rz=7+i*.89;
    const x=Math.cos(a)*rx+Math.sin(i*2)*7,z=v.tip-24+Math.sin(a)*rz-i*.9;
    const heading=Math.atan2(-Math.sin(a)*rx,-Math.cos(a)*rz),y=4.9+i*.62+Math.sin(a*1.7+i)*.68;
-   const flap=Math.sin(t*5.4+i)*sat((Math.sin(t*.53+i)+.35)*1.2)+.17;
-   flyingBird(m,x,y,z,heading,.78+i*.035,flap,i%2?0xc1c8bd:0xe3dfcf);
+   const startled=fright(t);const flap=Math.sin(t*5.4+i)*sat((Math.sin(t*.53+i)+.35)*1.2)+.17;
+   flyingBird(m,x,y+1.86*startled,z,heading,.78+i*.035,lerp(flap,Math.sin(t*12+i),startled),i%2?0xc1c8bd:0xe3dfcf);
   }
   for(let i=0;i<3;i++){
    const a=t*.21+i*2.2,x=-9+Math.cos(a)*12,z=v.tip-11+Math.sin(a*1.1)*5;
    const y=1.15+1.4*(.5+.5*Math.cos(a*2+i));flyingBird(m,x,y,z,Math.atan2(-12*Math.sin(a),-5.5*Math.cos(a*1.1)),.44,Math.sin(t*12+i),0x465553,true);
   }
-  const hx=5.41,hz=v.tip-5.05,nod=Math.sin(t*.70)*.045+Math.max(0,Math.sin(t*.28))**16*.26;
-  m.at(hx,0,hz,-.78);
-  for(const k of [-1,1]){m.pole([k*.072,-.06,k*.063],[k*.08,.52,k*.02],.023,.023,0x77745b,4);}
-  m.oval(0,.59,0,.155,.192,.36,0x939fa1,16);
-  for(const k of [-1,1]){
-   m.oval(k*.076,.62,.08,.105,.147,.31,0x677a86,14);
-   for(let j=0;j<6;j++)m.oval(k*(.118+.006*j),.566+.02*j,.188-.008*j,.026,.041,.217,0x414f59+j*0x080808,9);
-  }
-  curvedLimb(m,[[[0,.62,-.16],.105],[[0,.74,-.27-nod*.44],.076],[[0,.84-nod*.41,-.36-nod],.062],
-    [[0,.928-nod*.68,-.355-nod],.055],[[0,1.005-nod,-.275-nod*1.35],.044],[[0,1.05-nod,-.296-nod*1.35],.046]],0xd7d8cb,12,[1,0,0]);
-  const headY=1.045-nod,headZ=-.31-nod*1.35;
-  m.oval(0,headY,headZ,.073,.071,.129,0xe3e1d6,16);
-  for(const k of [-1,1]){
-   m.pole([k*.055,headY+.024,headZ-.051],[k*.012,headY+.055,headZ+.267],.023,.003,0x253137,8);
-   m.oval(.063*k,headY+.015,headZ-.046,.012,.014,.014,0xd3a43e,9);
-   m.oval(.073*k,headY+.015,headZ-.047,.005,.008,.008,0x202722,8);
-  }
-  m.pole([0,headY,headZ-.077],[0,headY-.025,headZ-.349],.033,.001,0xc17f31,10);
+  marshHeron(m,t);
  }
+ if(isIce())return;
  // Fish break the surface in different parts of the lake. The same feeding schedule drives the atlas and the catch.
  for(let i=0;i<3;i++){
   const cycle=(t+i*6.3)%(13.6+i*2.7);

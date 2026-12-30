@@ -78,7 +78,12 @@ function loft(m,rings,color,sides=12){
    rgb[0]=24+(slot%3+u)/3;rgb[1]=(Math.floor(slot/3)+v)/2;
    rgb[2]=(rings[j].shade??1)*1.12*(sleeve?.95:1);
   }
-  if(m.material===28||m.material===38||m.material===39){
+  if(m.material===40){
+   // Mirrored coordinates follow each woven sleeve through the reel cycle.
+   const u=1-Math.abs(2*i/sides-1),t=rings[j].cuffUV??j/(rings.length-1);
+   rgb[1]+=2*Math.round((6+u)*512);rgb[2]+=2*Math.round((6+t)*512);
+  }
+  if(m.material===24||m.material===28||m.material===38||m.material===39||m.material===41||m.material===42){
    rgb[1]+=2*Math.round((6+p[0]+p[2]*.73)*512);
    rgb[2]+=2*Math.round((6+p[1]+p[2]*.31-p[0]*.16)*512);
   }
@@ -298,7 +303,7 @@ function playerSleeve(m,forearm,wrist,coat,across){
  const along=t=>mixPoint(forearm,wrist,t);
  const axis=norm(sub(wrist,forearm)),u=norm(cross(axis,across)),v=cross(u,axis);
  const p=(t,a,r,d)=>add(along(t),add(mul(u,r*Math.cos(a)),mul(v,d*Math.sin(a))));
- m.material=6;
+ m.material=40;
  const rings=[[0,.073,.065,.96],[.35,.067,.058,.98],[.5,.063,.053,.94],
   [.56,.065,.057,1.04],[.61,.062,.054,.98],[.68,.056,.052,.85],
   [.71,.058,.051,1],[.79,.051,.046,.95],[.81,.053,.048,.81],
@@ -307,13 +312,14 @@ function playerSleeve(m,forearm,wrist,coat,across){
   [.975,.043,.037,.92],[.99,.044,.038,.99],[1,.043,.037,.84],
   [1.003,.036,.03,.62],[.99,.025,.02,.43]];
  const n=32;
- loft(m,rings.map(([t,r,d,shade])=>({center:along(t),shade,
+ loft(m,rings.map(([t,r,d,shade])=>({center:along(t),cuffUV:t,shade,
   outline:Array.from({length:n},(_,i)=>{
    const a=TAU*i/n;
    const f=t<.88?.003*Math.sin(5*a+11*t)+.002*Math.cos(3*a-t*15):0;
    return p(t+(t<.88?.016*Math.cos(2*a+t*7):0),a,r+f,d+f);
   })
  })),coat,n);
+ m.material=38;
  // Bound edge and two rows of stitching around the cuff.
  for(const [t,h,r,d,color] of [[.898,.017,.0456,.0396,0x30372e],[.925,.003,.0454,.0394,0x949174],[.971,.003,.0439,.0379,0x949174]]){
   curvedLimb(m,[[along(t),r,d],[along(t+h),r,d]],color,n,v);

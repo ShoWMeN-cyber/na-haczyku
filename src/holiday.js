@@ -10,7 +10,7 @@ function behindEye(x,z,padding=2){
  return (x-me.x)*Math.sin(cam)-(z-me.z)*Math.cos(cam)<-padding;
 }
 function toggleDrive(){
- if(!life.owned.includes("kombi")||inMenu||book.open||me.aboard||me.room||phase!=="idle"||trophy)return;
+ if(!hasAuto()||me.chair||inMenu||book.open||me.aboard||me.room||phase!=="idle"||trophy)return;
  if(!me.driving&&(life.buzz>=1||ratio(me.x,me.z)<1.028||Math.abs(me.x)<2.8&&me.z<v.shore+2.6)){
   say(life.buzz>=1?L("Po piwie nie prowadzisz.","You cannot drive after drinking."):L("Podejdź dalej od wody.","Move farther inland."));return;
  }
@@ -31,19 +31,34 @@ function toggleDrive(){
 function driveStep(dt){
  const f=sat(Number(keys.has("KeyW"))-Number(keys.has("KeyS"))+stick.y,-1,1);
  const side=sat(Number(keys.has("KeyD"))-Number(keys.has("KeyA"))+stick.x,-1,1);
- me.speed=lerp(me.speed||0,f*(f<0?4.5:12),sat(dt*(f?1.86:5)));
- me.a+=dt*side*1.52*sat(me.speed*.7,-1,1);cam=me.a;
+ me.speed=lerp(me.speed||0,(life.tuning?1.19:1)*f*(f<0?4.5:isSUV()?(life.lowGear?6.4:17):12),sat(dt*(f?1.86:5)));
+ me.a+=dt*side*(isSUV()&&life.lowGear?2.23:1.52)*sat(me.speed*.7,-1,1);cam=me.a;
  const d=mul(F(cam),me.speed*dt),x=me.x+d[0],z=me.z+d[2],ground=walkHeight(x,z);
  const obstacle=(X,Z,r)=>Math.hypot(X-x,Z-z)<r&&Math.hypot(X-x,Z-z)<Math.hypot(X-me.x,Z-me.z);
  const next={x,z,a:me.a};
- const blocked=!!reedHit(x,z,1.08)||streetBodies.some(p=>carGap(p,next)<p.r+.08&&carGap(p,next)<carGap(p,me))||nearPeople.some(p=>obstacle(p.x,p.z,1.5))||obstacle(v.town.x+4.2,v.town.z-4.2,2.1)||ground===null||ratio(x,z)<1.028||obstacle(v.restaurant.x,v.restaurant.z-3.3,7.1)||
+ const blocked=privatePier(x,z,1.3)||housing()==="owned"&&nearHouse(x,z,1.45)||!!reedHit(x,z,1.08)||streetBodies.some(p=>carGap(p,next)<p.r+.08&&carGap(p,next)<carGap(p,me))||nearPeople.some(p=>obstacle(p.x,p.z,1.5))||obstacle(v.town.x+4.2,v.town.z-4.2,2.1)||ground===null||ratio(x,z)<1.028||obstacle(v.restaurant.x,v.restaurant.z-3.3,7.1)||
   [v.camp,v.home].some(p=>obstacle(p.x,p.z,3.7))||
   plazaLots.some(([dx,dz])=>obstacle(v.town.x+dx,v.town.z+dz,3.69))||
   (eng.trees||[]).some(a=>a.h>4.2&&obstacle(a.x,a.z,1.14));
- if(blocked){me.speed=0;return;}
+ if(blocked||ground-me.y>Math.max(.06,Math.abs(me.speed*dt)*(isSUV()?(life.lowGear?2.6:1.45):1.03))){me.speed=0;return;}
  Object.assign(me,{x,y:ground,z});
 }
 function dashboard(m,coat){
+ const trim=[0x614032,0x9d7751,0x465059][life.decor||0];
+ m.material=27;m.box(.48,-.41,-.906,.48,.12,.19,trim);
+ m.material=28;
+ for(let j=0;j<13;j++)m.box(.245+.024*j,-.29,-.881,.011,.036,.03,0x232e2e);
+ for(const k of [-1,1]){
+  const x=k*.092;
+  m.oval(x,-.211,-.778,.079,.077,.016,0x222930,16);
+  for(let i=0;i<18;i++){
+   const a=2.38-i*.27;
+   m.pole([x+.065*Math.cos(a),-.21+.064*Math.sin(a),-.756],[x+.056*Math.cos(a),-.21+.057*Math.sin(a),-.755],.0018,.0018,i>14?0xda7553:0xf0e3c2,4);
+  }
+  const a=2.38-Math.abs(me.speed||0)*(k>0?.19:.23);m.pole([x,-.21,-.75],[x+.054*Math.cos(a),-.21+.054*Math.sin(a),-.75],.003,.0015,0xf25d3f,6);
+ }
+
+ if(isSUV())suvDash(m);
  m.material=28;m.box(0,-.52,-.96,2.1,.243,.64,0x35362f);m.material=0;
  m.material=27;m.box(0,-.31,-1.34,1.9,.05,.53,0x925432);m.material=28;
  const wheel=a=>[.153*Math.cos(a),-.26+.152*Math.sin(a),-.59-.05*Math.sin(a)];
@@ -125,7 +140,7 @@ function parkedEstate(m,p){
 function holidayScene(m,t){
  const p=v.town,dist=Math.hypot(p.x-me.x,p.z-me.z);
  const car=streetCar();
- if(car&&Math.hypot(car.x-me.x,car.z-me.z)<62)parkedEstate(m,car);
+ if(car&&Math.hypot(car.x-me.x,car.z-me.z)<62){if(isSUV())parkedSUV(m,car);else parkedEstate(m,car);}
  if(dist<45){
 
   if(life.time>=18){
@@ -186,7 +201,7 @@ function anglersAtWork(m,x,y,z,a,coat,seat,slot,t){
 
 // In-game sound effects follow movement, distance and time of day.
 const ambience={};
-function soundBurst(f,end,duration,level,q=1,delay=0){
+function soundBurst(f,end,duration,level,q=1,delay=0,bus="world"){
  const ctx=sound.ctx;
  if(!ctx||!sound.enabled)return;
  if(!sound.noiseBed){
@@ -198,7 +213,7 @@ function soundBurst(f,end,duration,level,q=1,delay=0){
  source.buffer=sound.noiseBed;source.loop=true;filter.type="bandpass";filter.Q.value=q;
  filter.frequency.setValueAtTime(f,now);filter.frequency.exponentialRampToValueAtTime(end,now+duration);
  gain.gain.setValueAtTime(.00001,now);gain.gain.exponentialRampToValueAtTime(level,now+duration*.17);gain.gain.exponentialRampToValueAtTime(.00001,now+duration);
- source.connect(filter);filter.connect(gain);gain.connect(sound.master);source.start(now);source.stop(now+duration+.01);
+ source.connect(filter);filter.connect(gain);routeAudio(gain,bus);source.start(now,Math.random()*2.9);source.stop(now+duration+.01);
 }
 function ambientSounds(t){
  if(!sound.enabled||!sound.ctx)return;
@@ -215,20 +230,25 @@ function ambientSounds(t){
   return;
  }
  const w=weatherAt(),dark=life.time>19||life.time<6,shore=ratio(me.x,me.z)<1.17;
- if(ready("breeze",1.94))soundBurst(690+220*w.wind,310,4.2,.046+w.wind*.114,.56);
- if(w.rain>.01&&ready("rain",.82))soundBurst(4400,2650,2.1,w.rain*.071,.48);
- if(w.storm>.2&&lightningAt(t)>.2&&ready("thunder",9))soundBurst(127,38,4.6,.64,1.1,.81);
+ if(ready("breeze",1.94))soundBurst(690+220*w.wind,310,4.2,.019+w.wind*.063,.56,0,"nature");
+ if(!sound.layers?.rain&&w.rain>.01&&ready("rain",.82))soundBurst(4400,2650,2.1,w.rain*.071,.48,0,"nature");
+ if(w.storm>.2&&lightningAt(t)>.2&&ready("thunder",9))soundBurst(127,38,4.6,.47,1.1,.81,"nature");
  if(dark&&ready("crickets",1.25+Math.random()*1.7)){
-  for(let i=0;i<5;i++)sound.tone(4130,3870,.08,.019,i*.135);
-  if(shore&&ready("frog",5+Math.random()*5))for(let i=0;i<3;i++)soundBurst(275,137,.32,.27,11,i*.29+.38);
+  for(let i=0;i<5;i++)sound.tone(4130,3870,.08,.011,i*.135,"sine","nature");
+  if(shore&&ready("frog",5+Math.random()*5))for(let i=0;i<3;i++)soundBurst(275,137,.32,.14,11,i*.29+.38,"nature");
  }
  if(me.aboard&&ready("splash",1.65/(1+Math.abs(boat.speed)*.29)))soundBurst(620,256,1.13,.14+.014*Math.abs(boat.speed),.77);
- if(walkCycle!==ambience.walk&&Math.abs(me.x)<1.95&&me.z>v.tip&&me.z<v.shore+3&&ready("creak",.52)){
-  soundBurst(322,134,.24,.14,4);sound.tone(211,113,.165,.052,0,"triangle");
+ if(!me.aboard&&!me.driving&&!me.cycling&&walkCycle!==ambience.walk&&ready("foot",.45)){
+  if((Math.abs(me.x)<1.95&&me.z>v.tip&&me.z<v.shore+3)||privatePier(me.x,me.z)||inCabin(me.x,me.z)){
+  soundBurst(322,134,.24,.14,4);sound.tone(211,113,.165,.047,0,"triangle");}
+  else {soundBurst(880,211,.185,.126,1);soundBurst(3690,2130,.136,.078,1.6,.044);}
  }
  ambience.walk=walkCycle;
- if(me.driving&&ready("motor",.16))soundBurst(77+Math.abs(me.speed)*6,79+Math.abs(me.speed)*6,.45,.34,4);
- if(phase==="fight"&&cast.tension>.68&&ready("strain",.21))sound.tone(290+cast.tension*270,358,.168,.034,0,"triangle");
+ if((me.driving||me.aboard&&life.gear.boat==="silnik")&&ready("motor",.124)){
+  const rev=69+Math.abs(me.driving?me.speed:boat.speed)*9;
+  soundBurst(rev,rev+3,.39,.29,5);soundBurst(rev*2,rev*1.87,.33,.13,3);
+ }
+ if(phase==="fight"&&cast.tension>.68&&ready("strain",.21))sound.tone(290+cast.tension*270,358,.168,.021,0,"triangle","tackle");
 }
 
 

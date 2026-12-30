@@ -5,6 +5,7 @@ const titles={home:"Dom rybaka",shop:"Skład wędkarski",quests:"Zlecenia rybaka
 let guideTab="start";
 Object.assign(titles,{town:"Plac wiejski",saves:"Zapisy gry",awards:"Osiągnięcia",fresh:"Nowa wyprawa",overwrite:"Zastąpić zapis?"});
 function openBook(k){
+ charging=null;
  releaseMouse();
  if(!titles[k])return;
  if(!book.open){keys.clear();held=false;resetStick();book.showModal();}
@@ -14,7 +15,10 @@ function closeBook(){if(book.open)book.close();where="";keys.clear();held=false;
 function drawBook(){
  $("bookTitle").textContent=ui(where==="home"?localInn().home:where==="restaurant"?localInn().name:titles[where]);$("bookKicker").textContent=ui(lake().name+" · "+clockText()+" · "+zl(life.cash));
  let html=summerPage();
- if(where==="saves"){html=savePanel();}
+ if(where==="graphics")html="<p>"+L("Ta przeglądarka nie uruchomiła grafiki WebGL. Otwórz grę bezpośrednio w Safari lub Chrome z włączonym przyspieszeniem grafiki.","WebGL could not start. Open the game directly in Safari or Chrome with hardware acceleration enabled.")+"</p>"+btn(L("Wróć do menu","Return to menu"),"back",false,"solid");
+ else if(where==="records")html=fishingLog();
+ else if(where==="mix")html=mixerPage();
+ else if(where==="saves"){html=savePanel();}
  else if(where==="awards"){html=awardPanel();}
  else if(where==="town"){html=squarePage()+row(v.town.label,villageEvent())+row("Targ","Od 10:00 do 18:00 mieszkańcy schodzą się na plac.")+row("Potańcówka","Od 18:00 do północy gra akordeon. Na placu tańczą pary.")+btn("Wróć na plac","back");}
  else if(where==="fresh"){
@@ -30,7 +34,7 @@ function drawBook(){
  }else if(where==="shop"){
   html=chipBar(Object.entries(groups),shopTab,"shopTab");
   for(const [id,[name,group,price,,desc]] of Object.entries(stock)){
-   if(group!==shopTab||id==="kombi"||id==="net")continue;
+   if(group!==shopTab||id==="kombi"||id==="4x4"||id==="net")continue;
    const own=life.owned.includes(id),equipped=life.gear[group]===id||group==="kit"&&own;
    html+=row(name,desc,btn(equipped?"W użyciu":own?"Wybierz":zl(price),"stock|"+id,equipped||(!own&&price>life.cash),own?"":"solid"));
   }
@@ -72,6 +76,7 @@ function drawBook(){
   }
  }else if(where==="map"){
   html='<canvas class="chart" id="chart" width="760" height="390" aria-label="Mapa jeziora, osady i dróg. Czerwona kropka oznacza gracza."></canvas><div class="mapTools">'+btn("−","mapZoom|minus")+btn("+","mapZoom|plus")+btn("Moja pozycja","mapZoom|me")+btn("Cała okolica","mapZoom|region")+'</div><h3>Miejsca nad jeziorem</h3>';
+  html=mapIntro(html);
   for(const id of mapPlaces){
    const p=v[id],blocked=me.aboard||phase!=="idle",named=["restaurant","home","town"].includes(id);
    html+=row((mapPlaces.indexOf(id)+1)+". "+p.label,(id==="home"?"Dom rybaka · ":id==="restaurant"?"Restauracja · ":id==="town"?"Osada · "+villageEvent()+" · ":"")+"Około "+Math.round(Math.hypot(me.x-p.x,me.z-p.z))+" m",(named?btn("Prowadź pieszo","route|"+id,blocked):"")+btn("Przejdź","go|"+id,blocked));
@@ -101,10 +106,10 @@ function drawBook(){
    for(const id of life.owned){let [name,g,,,desc]=stock[id],on=life.gear[g]===id||g==="kit";html+=row(name,desc,btn(on?"W użyciu":"Wybierz","equip|"+id,on||phase!=="idle"||g==="boat"&&me.aboard));}
   }else html+=row("Energia",Math.ceil(life.energy)+" / 100 · odpoczynek i jedzenie odnawiają energię.")+row("Siła",strength()+" · doświadczenie "+life.xp+". Kolejny poziom przy "+(6*strength()**2)+" punktach.")+row("Dzień "+life.day,clockText()+" · "+period(life.time))+row("Zapis",saveError?"Ta przeglądarka blokuje zapis.":"Automatycznie w tej przeglądarce.");
  }else if(where==="bait"){
-  html=kitPanel();
+  html=depthPanel()+kitPanel();
   for(const id of life.owned.filter(id=>stock[id][1]==="bait"))html+=row(stock[id][0],stock[id][4],btn(life.gear.bait===id?"Wybrano":"Załóż","equip|"+id,life.gear.bait===id||phase!=="idle"));
  }else if(where==="catch"&&latest){
-  html='<div class="center"><canvas class="fishpic" id="fishpic" width="500" height="200"></canvas><h3>'+(latest.legend?legends[life.lake][1]+' · ':'')+fish[latest.id][0]+'</h3><p>'+kg(latest.mass)+' · wartość w restauracji '+zl(latest.value)+'</p><p>Ryba trafiła do siatki.</p>'+btn(L("Pokaż okaz","Show catch"),"pose",false,"solid")+" "+btn("Wróć nad wodę","back")+'</div>';
+  html='<div class="center"><canvas class="fishpic" id="fishpic" width="500" height="200"></canvas><h3>'+(latest.legend?(latest.myth||legends[life.lake][1])+' · ':'')+fish[latest.id][0]+'</h3><p>'+kg(latest.mass)+' · wartość w restauracji '+zl(latest.value)+'</p><p>Ryba trafiła do siatki.</p>'+btn(L("Pokaż okaz","Show catch"),"pose",false,"solid")+" "+btn("Wróć nad wodę","back")+'</div>';
  }else if(where==="guide"){
   html=chipBar([["start","Pierwszy połów"],["world","Życie nad wodą"],["fish","Atlas ryb"],["keys","Sterowanie"]],guideTab,"guideTab");
   if(guideTab==="start")html+="<h3>1. Znajdź miejsce</h3><p>Stań nad wodą. Obróć widok i ustaw odległość suwakiem. Jasny okrąg na jeziorze wskazuje miejsce rzutu.</p><h3>2. Obserwuj spławik</h3><p>Zarzuć spacją lub przyciskiem. Gdy spławik zanurkuje i pojawi się „Zatnij!”, naciśnij ponownie.</p><h3>3. Wyholuj rybę</h3><p>Przytrzymuj spację lub przycisk zwijania, aż wskazówka zbliży się do końca zielonego pola. Puść na chwilę i powtarzaj. Na zbyt mocnej żyłce ryba ją zerwie, a na luźnej spadnie z haczyka.</p>";
@@ -118,7 +123,7 @@ function drawBook(){
  if(where==="guide"&&guideTab==="keys")html+="<p><b>Na telefonie</b> lewy drążek służy do ruchu, a przeciągnięcie po jeziorze obraca kamerę. Przytrzymaj duży przycisk, aby zwijać żyłkę. Przycisk Menu otwiera zapisy i osiągnięcia.</p>";
  if(where==="guide"&&guideTab==="keys")html+="<p>Na telefonie dotknij „Schowaj wędkę” lub „Wyjmij wędkę”. Na komputerze naciśnij R. Schowanie zarzuconego zestawu zwija żyłkę. Podczas brania i holu dokończ połów.</p>";
  if(where==="guide"&&guideTab==="keys")html+="<p>Grasz z perspektywy pierwszej osoby. Naciśnij P lub dotknij aparatu obok menu, by zapisać zdjęcie bez interfejsu. Schowaj wędkę, by sfotografować sam krajobraz.</p>";
- html+=summerExtras();
+ html=tripPages(tripBook(html)+summerExtras());
  $("content").innerHTML=uiMarkup(html);
  if(where==="map")chart();
  if(where==="catch")fishPicture(latest.id);

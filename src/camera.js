@@ -5,6 +5,13 @@ function takePhoto(){
 }
 function writePhoto(){
  photoPending=false;
+ if(document.createElement){
+  try{
+   const album=document.createElement("canvas");album.width=360;album.height=Math.round(360*cv.height/cv.width);
+   album.getContext("2d").drawImage(cv,0,0,album.width,album.height);
+   life.album=[album.toDataURL("image/jpeg",.74),...(life.album||[])].slice(0,4);save();
+  }catch{}
+ }
  const file=lake().name+" - "+life.day+" - "+clockText().replace(":","-")+".jpg";
  cv.toBlob(blob=>{
   if(!blob){say("Nie udało się utworzyć zdjęcia.");return;}
@@ -15,16 +22,25 @@ function writePhoto(){
 function eyeCamera(){
  const sway=(life.buzz/100)**1.3,roll=Math.sin(elapsed*1.14)*sway;
  const bob=me.aboard?.043*Math.sin(elapsed*1.7):(me.cycling?.006:.021)*Math.sin(walkCycle);
- const head=me.aboard?1.43:me.y+(me.driving?1.28:me.cycling?1.51:1.68);
+ const head=me.aboard?1.43:me.y+(me.chair?1.06:me.driving?(isSUV()?1.59:1.28):me.cycling?1.51:1.68);
  const eye=add([me.x,head+bob,me.z],mul(R(cam),.115*roll));
  let yaw=cam+.045*roll,down=.095+pitch*.31+.02*sway*Math.sin(elapsed*1.5);
- if(cast){
+ if(cast&&!trophy){
   const progress=reelFraction();
   const dx=lerp(cast.x,me.x,progress)-eye[0],dz=lerp(cast.z,me.z,progress)-eye[2];
   const u=sat(cast.age*2.7),ease=u*u*(3-2*u);
   const delta=Math.atan2(dx,-dz)-yaw;
   yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*ease;
   down=lerp(down,Math.atan2(eye[1]-.12,Math.hypot(dx,dz)),ease);
+ }
+ if(releaseTime>=0&&trophy){
+  // Kneel over open water. Camera motion keeps the wrists and shoulders together.
+  const bend=easeWalk(sat(releaseTime/1.10))*(1-easeWalk(sat((releaseTime-1.76)/.44)));
+  const dir=F(yaw),dist=fishDistance(trophy,cv.clientWidth/cv.clientHeight||1)+.105;
+  let travel=me.aboard?2.16:.34;
+  while(travel<4&&!fishingWater(eye[0]+dir[0]*(travel+.24),eye[2]+dir[2]*(travel+.24),.32))travel+=.16;
+  eye[0]+=dir[0]*travel*bend;eye[2]+=dir[2]*travel*bend;
+  eye[1]=lerp(eye[1],.09+dist*Math.sin(.73),bend);down=lerp(down,.73,bend);
  }
  const dir=add(mul(F(yaw),Math.cos(down)),[0,-Math.sin(down),0]);
  const aspect=cv.clientWidth/cv.clientHeight||1;
@@ -48,7 +64,7 @@ function handTackle(scene,t){
  const rodOffset=compact?.014:.042;
  const throwLift=phase==="throw"?Math.sin(Math.PI*sat(cast.age/.54)):0;
  const fight=phase==="fight",pull=fight?cast.tension*(.76+.19*Math.sqrt(cast.fish.mass)):phase==="bite"?.18+.15*Math.sin(t*23):0;
- const rise=(compact?.083:.051)+.007*Math.sin(t*1.58)+.086*throwLift+.044*pull;
+ const rise=.032*tapping(cast)+(compact?.083:.051)+.007*Math.sin(t*1.58)+.086*throwLift+.044*pull;
 
  const tube=(a,b,r,c)=>local.pole(a,b,r,r,c,8);
  let tip;
@@ -58,9 +74,10 @@ function handTackle(scene,t){
   if(heldFishPose?.key!==key){
    const fishMesh=new Geometry();
    showFish(fishMesh,trophy,coat,aspect,0);
-   heldFishPose={key,data:new Float32Array(fishMesh.data)};
+   heldFishPose={key,fishEnd:fishMesh.fishEnd,data:new Float32Array(fishMesh.data)};
   }
-  local.instance(heldFishPose,0,.004*Math.sin(t*1.65),0,0);
+  if(releaseTime>=0)releasePose(local,heldFishPose,eye,forward,up);
+  else aliveFish(local,heldFishPose,t);
  }
  else if(me.driving){dashboard(local,coat);}
  else if(me.cycling){
@@ -86,7 +103,7 @@ function handTackle(scene,t){
    local.material=0;fishingHand(local,p,[-k,0,0],[0,1,0],[0,0,1],coat,false,k);
   }
  }else{
-  const stem=u=>[grip+.24*u*side,-.206+rise+(.54+throwLift*.95+.38*pull)*u-.105*u*u-pull*.63*u*u*u,-.56-2.85*u];
+  const stem=u=>[grip+(.24*side+(cast?.lean||0)*.62)*u,-.206+rise+(.54+throwLift*.95+.38*pull)*u-.105*u*u-pull*.63*u*u*u,-.56-2.85*u];
   const rodColor={leszczyna:0x68422b,trzcina:0x31534a,glebia:0x25364a}[life.gear.rod];
   const butt=local.data.length;
   local.material=8;
@@ -103,7 +120,7 @@ function handTackle(scene,t){
    local.pole(stem(u-.004),stem(u+.004),.0188,.0188,0x313634,28);
    local.pole(stem(u+.001),stem(u+.002),.0191,.0191,0xc79955,28);
   }
-  local.material=0;
+  local.material=39;
   for(let i=0;i<15;i++){
    const u=i/15,q=(i+1)/15;
    local.pole(stem(u),stem(q),.016-.012*u,.016-.012*q,rodColor,9);
@@ -177,12 +194,21 @@ function handTackle(scene,t){
   local.material=39;
   local.pole(add(handle,[-.019,0,0]),add(handle,[-.022,0,0]),.019,.019,gold,16);
   local.material=0;
-  if(fight&&cast.netted){netMesh(local,cast,coat);}
+  if(fight&&(cast.netted||cast.scooping)){
+   netMesh(local,cast,coat);
+   if(cast.scoopX!=null)visitor(local,cast.fish,.32*(cast.netted?cast.scoopX:scoopTarget(cast))-.13,-.345+(cast.netAge||0)*.26,-1.12,.34,.14,t,.3);
+  }
   else if(fight||(phase==="wait"||phase==="bite")&&cast.method==="spin"){
    const reach=cast.method==="spin"?easeWalk((cast.age-.51)/.28):easeWalk((cast.fightAge??1)/.25);
    if(reach>0)reelHand(local,add(handle,[-.042,0,0]),coat,theta,reelEffort,reach);
   }
   for(let i=2;i<local.data.length;i+=9)local.data[i]+=rodOffset;
+ }
+ if(phase==="idle"&&rigShow>elapsed&&!trophy&&!me.driving&&!me.cycling){
+  const u=sat((rigShow-elapsed)/1.9),y=-.12+.05*Math.sin(u*Math.PI);
+  hookModel(local,-.055,y,-.395,t,{method:life.summer.method,bait:life.gear.bait,live:life.minnow},1.6);
+  local.pole([-.055,y+.077,-.395],[.063,.31,-.5],.0006,.0006,0xc0caca,4);
+  fishingHand(local,[-.113-.11*u,y-.066,-.406],[.76,.61,-.3],[-1,0,0],[0,1,0],coat,true);
  }
  const data=local.data;
  for(let j=0;j<data.length;j+=9){

@@ -59,7 +59,7 @@ class Geometry {
  tri(p,q,r,color,shade=1){
    let a=this.point(p),b=this.point(q),c=this.point(r),n=norm(cross(sub(b,a),sub(c,a))),col=mul(hex(color),shade);
    col[0]+=2*this.material;
-   if(this.material>=27&&this.material<=30||this.material===38||this.material===39){
+   if(this.material===24||this.material>=27&&this.material<=30||this.material>=38&&this.material<=42){
     // Store mesh-space UVs so the finish moves with the frame or wheel.
     for(const [world,local] of [[a,p],[b,q],[c,r]]){
      const u=local[0]+.73*local[2],v=local[1]+.31*local[2]-.16*local[0];
@@ -314,7 +314,7 @@ function buildLand(){
  }
  m.oval(0,.01,0,.57,.084,.57,0x19140e,18);
  m.material=3;m.pole([-.45,.12,-.25],[.48,.15,.3],.11,.1,0x654732);m.pole([-.28,.13,.46],[.3,.12,-.47],.12,.1,0x5b3e30);
- m.material=0;shoreHabitat(m,v);
+ m.material=0;shoreHabitat(m,v);buildRetreat(m);
  addUndergrowth(m,v);
  buildFootpaths(m);
  addLandmarks(m);

@@ -1,6 +1,6 @@
 let trophy=null,zoomFloat=false;
 function floatVisible(){
- return !inMenu&&!book.open&&cast?.method==="float"&&(phase==="wait"||phase==="bite");
+ return !deepView()&&!inMenu&&!book.open&&!trophy&&cast?.method==="float"&&(phase==="wait"||phase==="bite");
 }
 function floatHUD(){
  const b=$("floatView");
@@ -20,7 +20,7 @@ function toggleFloatZoom(){
 }
 $("floatView").onclick=toggleFloatZoom;
 function bobber(m,x,y,z,t){
- const tilt=.066*Math.sin(t*2.7)+(phase==="bite"?.42:0);
+ const tilt=.066*Math.sin(t*2.7)+.21*tapping(cast)+(phase==="bite"?.42:0);
  const point=u=>[x+tilt*u,y+u,z];
  m.oval(x,y,z,.041,.092,.041,0x432416,12);
  for(const [a,b,r,col] of [[-.11,-.032,.014,0x16190f],[.016,.052,.04,0xf78e21],[.052,.075,.031,0x251d1a],[.07,.145,.013,0xfff9d7],[.145,.168,.013,0x111712],[.168,.218,.014,0xf9eb57],[.218,.241,.014,0x191a14],[.241,.346,.016,0xff4012]]){
@@ -33,7 +33,7 @@ function bobber(m,x,y,z,t){
 
 function chooseRig(c){
  const s=life.summer,method=s.method,feed=s.primed&&s.feed>0;
- c.method=method;c.retrieve=0;
+ c.method=method;c.fed=feed;c.retrieve=0;
  if(feed){s.feed--;s.primed=false;}
  c.bite*=method==="bottom"?1.22:method==="spin"?.92:1;
  if(feed)c.bite*=.66;
@@ -45,6 +45,7 @@ function chooseRig(c){
 }
 function rigTick(dt){
  const c=cast;
+ if(c.scooping){scoopStep(c,dt);return true;}
  if(c.netted){
   c.netAge+=dt;c.progress=lerp(c.progress,1,dt*6);
   if(c.netAge>.52)landCatch();
@@ -56,13 +57,13 @@ function rigTick(dt){
  }
  if(c.snagged){
   c.snagAge+=dt;c.age-=dt;
-  if(c.snagAge>5.5){say(L("Zaczep zerwał żyłkę.","Your line broke on a snag."));resetCast();updateHUD();}
+  if(c.snagAge>5.5){say(L("Zaczep zerwał żyłkę.","Your line broke on a snag."));endLine();updateHUD();}
   return true;
  }
  if(c.method==="spin"){
   if(!held){c.age-=dt;return true;}
   c.retrieve+=dt*.118*stat("reel");
-  if(c.retrieve>c.landing){resetCast();say(L("Błystka wróciła. Spróbuj dalej.","Spinner back. Try a longer cast."));updateHUD();return true;}
+  if(c.retrieve>c.landing){endLine();say(L("Błystka wróciła. Spróbuj dalej.","Spinner back. Try a longer cast."));updateHUD();return true;}
  }
  return false;
 }
@@ -82,7 +83,7 @@ function updateSummerHUD(){
   b.hidden=false;b.dataset.do=trophy?"stowFish":"drive";
   b.textContent=trophy?L("Odłóż rybę","Put fish away"):L("Wysiądź · C","Get out · C");
   if(trophy)$("location").textContent=ui(fish[trophy.id][0])+" · "+kg(trophy.mass);
-  else $("location").textContent="Kombi · "+Math.round(Math.abs(me.speed||0)*3.6)+" km/h";
+  else $("location").textContent=(isSUV()?"4×4 · ":"Kombi · ")+Math.round(Math.abs(me.speed||0)*3.6)+" km/h";
  }else if(phase==="idle"){
   if(!c.disabled&&s.method!=="float")label.textContent=ui(s.method==="bottom"?"Zarzuć gruntówkę":"Zarzuć błystkę");
   if(!me.room&&Math.max(s.hunger,s.thirst)>78)$("location").textContent+=" · "+(s.thirst>78?L("Pij wodę","Drink water"):L("Zjedz coś","Eat food"));
@@ -103,7 +104,7 @@ function updateSummerHUD(){
  }
 }
 function netMesh(m,c,coat){
- const lift=(c.netAge||0)*.26,center=[-.23,-.352+lift,-1.13];
+ const lift=(c.netAge||0)*.26,center=[c.scooping||c.scoopX!=null?.32*c.scoopX:-.23,-.352+lift,-1.13];
  const ring=(a,r)=>add(center,[Math.cos(a)*r*.275,-(1-r)*.22,Math.sin(a)*r*.32]);
  for(let j=0;j<20;j++){
   const a=j*TAU/20,b=(j+1)*TAU/20;
@@ -131,12 +132,13 @@ function scaleUV(m,start,id,coord){
  }
 }
 // A dedicated fish mesh lies across the player's palms in camera space.
-function showFish(m,e,coat,aspect,t){
+function fishDistance(e,aspect){return Math.max(.69,.75*(.64+.29*sat(Math.sqrt(e.mass)*.5))/aspect);}
+function showFish(m,e,coat,aspect,t,only=false){
  const slim=["wegorz","szczupak","sandacz","sum","sielawa","ukleja","bolen"].includes(e.id);
- const scale=.64+.29*sat(Math.sqrt(e.mass)*.5),z=-Math.max(.69,.75*scale/aspect);
+ const scale=.64+.29*sat(Math.sqrt(e.mass)*.5),z=-fishDistance(e,aspect);
  const y=-.086+.004*Math.sin(t*1.65),h=scale*(e.id==="wegorz"?.048:slim?.096:.142);
- const C=fish[e.id][7],red=["ploc","wzdrega","okon","jaz"].includes(e.id);
- const fin=red?0xb66039:0x887753,point=(u,v,w)=>[u*scale,y+v*h,z+w*h*.56];
+ const C=(e.myth&&mythFish.find(a=>a[0]===e.id)?.[6])||fish[e.id][7],red=["ploc","wzdrega","okon","jaz"].includes(e.id);
+ const fin=red?0xd46731:0x887753,point=(u,v,w)=>[u*scale,y+v*h,z+w*h*.56];
  const stations=[[-.417,.075],[-.385,.31],[-.318,.61],[-.25,.84],[-.14,.988],[0,1],[.12,.81],[.22,.55],[.29,.29],[.33,.217],[.355,.19]];
  const body=stations.map(([x,r])=>({center:point(x,0,0),u:[0,h*r,0],v:[0,0,h*r*.55]}));
  m.material=0;const start=m.data.length;loft(m,body,C,26);
@@ -147,16 +149,49 @@ function showFish(m,e,coat,aspect,t){
  }
  scaleUV(m,start,e.id,(X,Y)=>[(X/scale+.417)/.772,(Y-y)/h]);
  m.material=0;
- const fan=(a,b,c)=>{
-  m.tri(point(...a),point(...b),point(...c),fin);
-  for(let i=0;i<9;i++)m.pole(point(...a),mixPoint(point(...b),point(...c),i/9),.0014,.0008,0xc0a37c,3);
+ // Each ray bends away from the base. Vary the fan contour and membrane between rays.
+ const fan=(a,b,c,bow)=>{
+  const root=point(...a);
+  let prev;
+  for(let i=0;i<=14;i++){
+   const u=i/14,f=Math.sin(Math.PI*u),q=add(mixPoint(b,c,u),mul(bow,f));
+   const tip=point(...q),ridge=mixPoint(root,tip,i%2?.978:1);
+   const elbow=add(mixPoint(root,ridge,.53),[.007*f,.001*f,.004*f]);
+   if(i){
+    const shade=.86+.13*f+.04*(i%2);
+    m.tri(root,prev.elbow,elbow,fin,shade);
+    m.quad(prev.elbow,prev.ridge,ridge,elbow,fin,shade*.92);
+   }
+   m.pole(root,elbow,.0012,.00085,red?0xd18858:0xb0a27d,3);
+   m.pole(elbow,ridge,.00085,.00038,red?0xbe7648:0xb4a175,3);
+   prev={ridge,elbow};
+  }
  };
- for(const k of [-1,1])fan([.297,0,0],[.477,.85*k,.03],[.423,0,.03]);
- fan([.13,.77,0],[-.12,.97,0],[.04,1.56,0]);
- fan([-.22,-.13,.89],[-.066,-.46,1],[-.13,-.78,.93]);
- fan([.09,-.72,0],[.19,-1.1,0],[.178,-.61,0]);
+ for(const k of [-1,1])fan([.297,0,0],[.477,.85*k,.03],[.411,0,.03],[.009,.044*k,.029]);
+ const highFin=["okon","sandacz","bersz"].includes(e.id);
+ if(highFin){
+  let prev;
+  for(let i=0;i<=16;i++){
+   const k=i/16,spine=point(-.164+.269*k,.932+.018*Math.sin(k*4),0);
+   const tip=point(-.156+.284*k,1.007+.628*Math.sin(Math.pow(k,.72)*Math.PI)**.78,0);
+   const edge=mixPoint(spine,tip,i%2?.84:.99);
+   if(i)m.quad(prev[0],prev[1],edge,spine,0x897c49,.89+.12*(i%2));
+   if(!(i%2))m.pole(spine,tip,.0017,.00037,0xbaa66b,5);
+   prev=[spine,edge];
+  }
+  fan([.108,.82,0],[.182,1.14,0],[.245,.36,0],[.012,.11,.015]);
+ }else fan([-.112,.86,0],[-.062,1.39,0],[.161,.73,0],[.012,.115,.026]);
+ fan([-.22,-.13,.89],[-.066,-.46,1],[-.13,-.78,.93],[.016,-.078,.031]);
+ fan([.09,-.72,0],[.17,-1.09,0],[.201,-.49,0],[.019,-.036,.022]);
  for(const [w,r,col] of [[.62,.020,0xd3b275],[.68,.013,0x182223],[.78,.004,0xf3f4db]])m.oval(...point(-.317,.235,w),r*scale,r*scale,.006,col,12);
- m.pole(point(-.415,-.04,.02),point(-.362,-.12,.45),.002,.001,0x4c3a2a);
+ m.oval(...point(-.317,.235,.805),.0027*scale,.0021*scale,.002,0xdfffff,7);
+ const lip=handCurve([[-.417,-.029,.025],[-.394,-.05,.268],[-.372,-.096,.445],[-.359,-.075,.528]].map(p=>point(...p)));
+ for(let j=0;j<7;j++){
+  const a=lip(j/7),b=lip((j+1)/7);
+  m.pole(a,b,.0019,.0015,0x483223,5);
+  m.pole(add(a,[0,-.002,0]),add(b,[0,-.002,0]),.0015,.0013,0xba9c74,5);
+ }
+ m.oval(...point(-.377,.19,.427),.0028,.0016,.0023,0x494639,6);
  for(let j=-5;j<5;j++){
   const g=i=>point(-.23-.05*(i/6)**2,i/8,.875*Math.cos(i*.16));
   m.pole(g(j),g(j+1),.0025,.0017,0x604c31);
@@ -167,13 +202,15 @@ function showFish(m,e,coat,aspect,t){
   const [a,r]=stations[j-1],[b,s]=stations[j];
   return h*lerp(r,s,(u-a)/(b-a));
  };
+ mythDetails(m,e,point);m.fishEnd=m.data.length;if(only)return;
  for(const k of [-1,1])supportFish(m,coat,(k<0?-.177:.219)*scale,y,z,k,belly);
 }
 function supportFish(m,coat,x,y,z,k,belly){
  const old=m.material,H=belly(x),base=y-H;
  const slope=(belly(x-.04)-belly(x+.04))/.08;
  const wrist=[x+k*.037,base-.068,z+.064];
- playerSleeve(m,[x+k*.28,base-.361,z+.432],wrist,coat,[1,0,0]);
+ const extra=Math.max(0,-z-.69);
+ playerSleeve(m,[x+k*(.28+extra*.23),base-.39-extra*.36,z+.432+extra*.83],wrist,coat,[1,0,0]);
  const rows=[[.044,-.086,.081,.028,.02,.72],[.037,-.068,.064,.031,.023,.8],
   [.03,-.056,.049,.032,.024,.98],[.021,-.044,.036,.035,.025,1],
   [.014,-.034,.024,.039,.025,1],[.008,-.026,.018,.042,.024,1],

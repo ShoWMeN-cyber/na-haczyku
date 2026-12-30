@@ -40,6 +40,7 @@ ${faceShader}
 ${materialShader}
 varying float mat;
 uniform vec3 eye,ambient,fire,square;
+uniform vec4 seasonal,wakes; uniform vec2 hole;
 uniform vec4 hound,estate;
 uniform float mode,mirror;
 uniform vec2 resolution,actor,viewOrigin;
@@ -67,6 +68,10 @@ vec3 waterColor(float dist,vec3 v){
   float radius=length(delta);
   slope+=delta*sin((radius-age*.28)*91.)*(1.-smoothstep(.015,.065,abs(radius-age*.28)))*.32*(1.-age)*weather.y;
  }
+ vec2 back=vec2(-sin(wakes.w),cos(wakes.w)),boatDelta=p-wakes.xy;
+ float along=dot(boatDelta,back),off=abs(dot(boatDelta,vec2(back.y,-back.x)))-.31*along;
+ float foam=smoothstep(.15,5.,wakes.z)*smoothstep(0.,2.,along)*(1.-smoothstep(3.,16.,along))*exp(-abs(off)*1.9);
+ slope+=vec2(.11,.055)*foam*sin(off*15.+clock*4.);
  vec3 n=normalize(vec3(slope.x,1.,slope.y));
  float facing=clamp(dot(n,v),0.,1.);
  float fresnel=.045+.94*pow(1.-facing,3.35);
@@ -89,7 +94,13 @@ vec3 waterColor(float dist,vec3 v){
  float path=pow(max(0.,dot(normalize(v.xz),-normalize(sun.xz))),32.);
  c+=vec3(1.,.84,.56)*(spark+path*.05)*lighting*(1.-.85*weather.x);
  c+=vec3(.42,.60,.83)*spark*.22*(1.-daylight)*(1.-weather.x);
- return c;
+ if(seasonal.y>2.5){
+  float r=distance(p,hole);
+  vec3 ice=vec3(.50,.68,.72)*ambient*(.84+.28*field(p*3.)+.09*field(p*152.));
+  ice+=.22*refl+.17*smoothstep(.46,.51,field(p*.52))+.26*exp(-abs(r-.33)*39.);
+  c=mix(c,ice,smoothstep(.28,.306,r));
+ }
+ return c+foam*(.08+.39*shimmer);
 }
 void main(){
  if(mirror<0.&&wp.y<-.01)discard;
@@ -118,6 +129,12 @@ void main(){
   float gain=1.;
   vec3 base=wc;
   vec2 flatUV=projectUV(wp,n);
+  if(mat<.5&&dist<32.){
+   float timber=step(wc.b*1.3+.015,wc.r)*step(wc.g*1.06,wc.r);
+   float grit=fineGrain(timber>.5?3.:5.,flatUV*vec2(1.85,3.8));
+   float reliefAmt=mix(.62,.49,timber);
+   base*=1.+(grit-reliefAmt)*.81*(1.-smoothstep(18.,32.,dist));
+  }
   if(mat>.5&&mat<1.5){
    float soil=fractal(p*.9);
    float fleck=field(p*54.);
@@ -143,12 +160,16 @@ void main(){
    gain=.71+.38*field(wood)+.13*field(wood*3.3)+.09*field(wood*8.);
    gain*=.98+.055*sin(p.y*155.+warp*5.)*(1.-smoothstep(3.,9.,dist));
    vec3 board=surfaceTex(3.,flatUV*vec2(.55,1.35));
-   base=mix(base,board*wc*1.93,.89);
+   base=mix(base,board*wc*1.93,.76);
+   vec2 knots=flatUV*vec2(.82,2.64)+.031*warp;
+   float cut=fineGrain(3.,knots);
+   base*=.43+1.09*cut+.32*(cut-fineGrain(3.,knots+vec2(.002,.006)));
    base*=mix(vec3(1.),vec3(.72,.79,.86),weather.y);
   }else if(mat>2.5&&mat<3.5){
    float plaster=step(.73,wc.r)*step(.64,wc.g);
    vec3 timber=surfaceTex(mix(4.,5.,plaster),flatUV*vec2(.58,.94));
    base*=mix(.48+1.50*relief(timber),.4+.76*relief(timber),plaster);
+   base*=1.+.71*(fineGrain(3.,flatUV*vec2(.93,2.8))-.49)*(1.-plaster);
    gain=.76+.34*field(wp.xy*vec2(5.,34.)+wp.zy*vec2(3.,16.))+.16*field(wp.xz*32.);
   }else{
    gain=.96+.08*field((wp.xy+wp.zy)*65.);
@@ -186,7 +207,8 @@ void main(){
   if(mat>20.5&&mat<21.5){
    float bark=field(vec2((p.x+p.y)*13.,wp.y*53.));
    float patch=field(vec2((p.x-p.y)*26.,wp.y*8.));
-   c*=.54+.8*patch+.29*bark-.35*step(.82,bark);
+   float fissure=fineGrain(4.,flatUV*vec2(1.43,.95));
+   c*=(.74+.39*patch+.15*bark)*(.33+1.82*fissure)*(1.-weather.y*.24);
   }
   if(mat>13.5&&mat<14.5){
    vec4 leaf=texture2D(wardrobe,wc.xy);
@@ -200,7 +222,7 @@ void main(){
   if(mat>14.5&&mat<15.5){
    vec2 weave=vec2(wp.x+wp.z*.59,wp.y+wp.z*.52);
    float thread=relief(surfaceTex(6.,weave*.93));
-   float shadow=.74+.58*thread;
+   float shadow=.51+.59*thread+.7*fineGrain(2.,weave*4.);
    float sheen=pow(max(0.,dot(n,normalize(sun+v))),16.);
    c=wc*ambient*diffuse*shadow*(.94+.12*field(weave*255.));
    c+=vec3(.14,.125,.11)*sheen*lighting;
@@ -212,19 +234,22 @@ void main(){
    float spec=pow(max(0.,dot(n,normalize(sun+v))),32.);
    c=skinDetail(wc)*ambient*(vec3(.535,.505,.50)+vec3(.57,.565,.55)*wrap*lighting+.089*n.y);
    c+=vec3(.04,.023,.019)*max(0.,-n.y)*lighting;
-   c+=vec3(.084,.034,.018)*rim+vec3(.104,.085,.064)*spec*lighting;
+   c+=vec3(.084,.034,.018)*rim+vec3(.059,.049,.043)*spec*lighting;
+   float damp=max(weather.y,seasonal.z);
+   float bead=smoothstep(.65,.94,field(roots*vec2(128.,69.)));
+   c=c*(1.-damp*.082)+damp*(.34*spec+.13*bead)*vec3(.84,.96,1.);
    if(roots.y>3.5){
     vec2 fingerUV=vec2(roots.x,fract(roots.y*.5)*2.);
     float pores=field(fingerUV*vec2(84.,119.));
     float speckle=field(fingerUV*vec2(38.,55.));
     c*=.961+.078*pores-.109*smoothstep(.868,.99,speckle);
-    c+=vec3(.078,.063,.056)*spec*(.4+weather.y)*lighting;
+    c+=vec3(.066,.055,.049)*spec*(.21+weather.y)*(.63+.65*pores)*lighting;
    }else c*=.991+.018*field((wp.xy+wp.zy)*410.);
   }
   if(mat>9.5&&mat<10.5){
    vec3 r=reflect(-v,n);
    float sky=smoothstep(-.18,.24,r.y);
-   c=mix(c,wc*ambient*(.27+.94*sky),.74);
+   c=mix(c,wc*ambient*(.27+.94*sky),.74)*(.49+.83*fineGrain(5.,flatUV*5.));
    c+=vec3(.9,.86,.77)*lighting*(pow(max(dot(r,sun),0.),49.)+pow(1.-abs(dot(v,n)),4.)*.31);
   }
   if(mat>6.5&&mat<7.5){
@@ -311,6 +336,11 @@ void main(){
     grain=.85+.27*marks;
     tint*=.79+.41*field(skin*vec2(18.,4.));
    }
+   if(abs(mat-36.)>.5){
+    vec3 scaleMap=fineTex(8.,vec2(9.1*u+.27*h,1.64*h));
+    grain*=.37+1.08*relief(scaleMap);
+    tint+=.35*(scaleMap-vec3(relief(scaleMap)))*flank;
+   }
    float line=exp(-abs(h+.09-.04*sin(u*6.))*63.)*flank;
    tint*=mix(1.,grain,flank)*(1.-line*.36);
    vec3 halfRay=normalize(sun+v);
@@ -335,6 +365,23 @@ void main(){
    c=wc*ambient*diffuse*(.43+.98*relief(cloth)+.32*thread)*(.98-.19*weather.y);
    c+=.047*pow(1.-abs(dot(n,v)),2.)*ambient;
   }
+  if(mat>39.5&&mat<40.5){
+   vec2 thread=roots*vec2(1.74,4.2);
+   float twill=fineGrain(2.,thread);
+   float seam=abs(roots.x-.38);
+   float stitch=smoothstep(.37,.54,fract(roots.y*55.))*exp(-174.*abs(seam-.016));
+   float damp=weather.y*field(thread*5.);
+   c=wc*ambient*diffuse*(.48+1.62*twill)*(1.-.33*damp-.27*exp(-seam*128.));
+   c+=ambient*(.12*stitch+.052*pow(1.-abs(dot(v,n)),3.)+.17*step(.76,damp));
+  }
+  if(mat>40.5&&mat<42.5){
+   bool wing=mat<41.5;
+   vec2 uv=roots*(wing?vec2(6.7,-7.3):vec2(4.5,-4.8));
+   float pile=fineGrain(wing?7.:6.,uv);
+   float fuzz=pow(max(0.,1.-abs(dot(n,v))),3.);
+   c=wc*ambient*(diffuse*.91+.087)*(.98+1.26*(pile-(wing?.523:.477)));
+   c+=ambient*(.062+.088*pile)*fuzz*lighting;
+  }
   if(mat>38.5&&mat<39.5){
    vec3 dir=reflect(-v,n);
    float streak=field(roots*vec2(164.,1490.));
@@ -342,7 +389,8 @@ void main(){
    float gloss=pow(max(0.,dot(n,normalize(sun+v))),67.)*lighting;
    float lightBand=smoothstep(-.17,.23,dir.y);
    c=wc*ambient*(.36+.24*streak+.17*etch+.58*lightBand);
-   c+=ambient*(.13*pow(1.-abs(dot(n,v)),3.)+.75*gloss+.07*pow(abs(sin(dir.y*7.)),12.));
+   c*=.30+1.14*fineGrain(5.,roots*vec2(3.4,6.));
+   c+=ambient*(.13*pow(1.-abs(dot(n,v)),3.)+.63*gloss+.07*pow(abs(sin(dir.y*7.)),12.));
   }
   if(mat>26.5&&mat<30.5){
    float grain=field(roots*372.);
@@ -361,7 +409,7 @@ void main(){
     float grooves=abs(sin(roots.x*260.+abs(fract(roots.y*50.)-.5)*8.));
     c=wc*ambient*diffuse*(.63+.29*grain+.35*grooves+.29*wear)+ambient*(.061*edge+.065*glint);
    }else if(mat<29.5){
-    c=wc*ambient*(.39+.65*sky+.18*grain+.11*wear)+ambient*(.24*edge+.81*glint);
+    c=wc*ambient*(.39+.65*sky+.18*grain+.11*wear)*(.4+.98*fineGrain(5.,roots*3.))+ambient*(.24*edge+.81*glint);
    }else{
     vec3 dir=reflect(-v,n);
     vec3 pane=texture2D(scenery,vec2(.5+atan(dir.x,dir.z)/6.283,clamp(.66-.59*dir.y,.02,.94))).rgb;
@@ -372,9 +420,9 @@ void main(){
   }
   if(mat>24.5&&mat<25.5)c=mix(c,wc, .86);
   if(mat>23.5&&mat<24.5){
-   vec2 coatUV=vec2(wp.x+wp.z*.67,wp.y+.37*wp.z);
+   vec2 coatUV=roots;
    float fur=.72*field(coatUV*vec2(395.,109.))+.28*field(coatUV*vec2(870.,272.));
-   c*=.81+fur*.41;
+   c*=.36+fur*.34+fineGrain(6.,coatUV*2.7);
    c+=vec3(.11,.087,.059)*pow(1.-abs(dot(v,n)),3.)*lighting;
   }
   if(mat>30.5&&mat<31.5){
@@ -388,14 +436,36 @@ void main(){
    c=mix(vec3(.94,.157,.028),vec3(1.34,.83,.195),core)+vec3(.31,.28,.14)*smoothstep(.59,.86,hot);
   }
  }
- float mist=exp(-max(0.,wp.y)*.65)*smoothstep(8.,85.,dist)*(.065+.51*weather.z+.46*climate.z)*(.68+.32*field(wp.xz*.11+clock*.014));
+ if(seasonal.x>.5){
+  float beam=sin(wp.x*15.+wp.z*9.+clock*1.21+field(wp.xz*4.)*2.)*cos(wp.z*24.-clock);
+  float caustic=pow(abs(beam),5.);
+  float nearLight=1.-smoothstep(.76,2.1,dist);
+  vec2 spot=wp.xz*4.6;
+  float ca=sin(spot.x*5.+sin(spot.y*3.+clock*.56)+clock*.43)+cos(spot.y*3.1+sin(spot.x*3.-clock*.78));
+  c*=vec3(.89,1.025,1.03)*(1.+.27*caustic+.28*exp(-abs(ca)*5.));
+  if(mat>31.5&&mat<37.5){
+   float glow=pow(1.-abs(dot(normalize(wn),v)),2.);
+   c*=1.12+.14*field(wp.xy*190.);
+   c+=vec3(.18,.22,.21)*glow+.063*vec3(1.,.86,.52)*smoothstep(.0,.54,roots.y);
+  }else if(mat<.5)c*=1.+.48*nearLight;
+  c*=.81+.35*nearLight;
+  vec3 volume=vec3(.054,.23,.219)*(.57+.55*daylight);
+  gl_FragColor=vec4(mix(c,volume,1.-exp(-dist*.29-dist*dist*.107-seasonal.w*.027)),1.);return;
+ }
+ if(mode>1.5||mat>13.5&&mat<14.5||mat>.5&&mat<1.5){
+  if(seasonal.y>2.5)c=mix(c,ambient*vec3(.78,.86,.92),.45+.32*field(wp.xz*2.));
+  else if(seasonal.y>1.5)c=mix(c,c*vec3(2.03,.86,.58),.38+.44*field(wp.xz*.19));
+  else if(seasonal.y<.5)c*=vec3(1.08,1.14,.91);
+ }
+ float mist=exp(-max(0.,wp.y)*.65)*smoothstep(8.,85.,dist)*(.065+.51*weather.z+.81*climate.z)*(.68+.32*field(wp.xz*.11+clock*.014));
  float air=1.-exp(-dist*dist*(.000028+.00025*weather.z*weather.z));
  vec3 skyFog=fog+vec3(.23,.135,.064)*towards*lighting;
  c=mix(c,skyFog,clamp(air*.89+mist,0.,.97)*(mode>.5&&mode<1.5?.24:1.));
  float alpha=1.;
  if(mode>.5&&mode<1.5){
   float transparency=smoothstep(.748,.995,wn.y)*smoothstep(.04,.64,v.y);
-  alpha=1.-.68*transparency;
+  float nearby=(1.-smoothstep(4.,15.,dist))*smoothstep(.055,.34,v.y);
+  alpha=seasonal.y>2.5?1.:1.-max(.68*transparency,.52*nearby*(1.-.37*weather.y));
  }
  gl_FragColor=vec4(finishColor(c),alpha);
 }`;
@@ -440,5 +510,9 @@ void main(){
   float trace=ray.x+.41+.15*h+.028*sin(44.*h)+.014*sin(h*87.)+.009*sin(h*226.);
   col+=vec3(.72,.79,1.)*climate.y*exp(-abs(trace)*220.)*smoothstep(.03,.11,h)*(1.-smoothstep(.37,.69,h));
  }
+ // Low sun and retreating rain, centred opposite the light.
+ float arc=acos(clamp(dot(ray,-sun),-1.,1.));
+ vec3 bow=exp(-pow(abs((arc-vec3(.739,.716,.695))*50.),vec3(2.)));
+ col+=.28*bow*daylight*climate.x*(1.-weather.y)*(1.-weather.x)*smoothstep(.015,.13,h);
  gl_FragColor=vec4(finishColor(col),1.);
 }`;

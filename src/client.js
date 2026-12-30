@@ -1,5 +1,9 @@
 function handle(action){
  const [op,id]=action.split("|");
+ if(op==="mute"){toggleMix();return;}
+ if(op==="resetMix"){Object.assign(mixSettings,{nature:67,tackle:86,world:63,bells:85});persistMix();writeVolumes();drawBook();return;}
+ if(op==="testAlarm"){sound.start();ringBite(1,true);return;}
+ if(adventureAction(op,id)||anglingAction(op,id)||tripAction(op,id))return;
  let updated=true;
  if(summerAction(op,id))return;
  if(["store","overwrite","restore","restart"].includes(op)){saveAction(op,id);return;}
@@ -19,7 +23,7 @@ function handle(action){
  }
  if(me.room?.seated&&["ask","speaker","pinFish"].includes(op)){
   if(op==="speaker"&&["0","1"].includes(id))conversation={speaker:Number(id),topic:"hello"};
-  if(op==="ask"&&["spot","bait","later"].includes(id)){conversation.topic=id;anglerBond(conversation.speaker);achievementLog().talked=true;}
+  if(op==="ask"&&["spot","bait","later","myth"].includes(id)){conversation.topic=id;anglerBond(conversation.speaker);achievementLog().talked=true;}
   if(op!=="pinFish")speechLine=null;
   if(op==="pinFish"&&conversation.topic!=="hello"){const t=dailyReport(conversation.speaker);life.fishingTip={lake:t.lake,day:t.day,period:t.period,speaker:conversation.speaker};}
   lastConversation="";updateHUD();save();return;
@@ -40,6 +44,7 @@ function handle(action){
    if(where!=="shop"||life.cash<item[2])return;
    life.cash-=item[2];life.owned.push(id);sound.play("buy");
   }
+  if(g==="bait"){rigShow=elapsed+1.9;life.minnow=false;}
   if(g!=="kit")life.gear[g]=id;
   if(g==="bait"&&life.summer.method==="spin"&&id!=="błystka")life.summer.method="float";
   range=Math.min(range,stat("rod"));
@@ -75,38 +80,27 @@ function handle(action){
  if(updated){save();drawBook();updateHUD();}
 }
 const sound={
- ctx:null,master:null,enabled:true,nextBird:0,
+ ctx:null,master:null,enabled:mixSettings.enabled,nextBird:0,
  start(){
   if(!this.enabled)return;
   try{
    if(!this.ctx){
-    const ctx=this.ctx=new (window.AudioContext||window.webkitAudioContext)(),master=this.master=ctx.createGain();master.gain.value=.31;master.connect(ctx.destination);
-    const buf=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),arr=buf.getChannelData(0);let n=0;
-    for(let i=0;i<arr.length;i++){n=(n+.025*(Math.random()-.5))/.998;if(Math.abs(n)>.55)n*=.87;arr[i]=n*.21;}
-    const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter();noise.buffer=buf;noise.loop=true;filter.type="lowpass";filter.frequency.value=680;noise.connect(filter);filter.connect(master);noise.start();
+    this.ctx=new (window.AudioContext||window.webkitAudioContext)();setupAudio(this);
    }
-   if(this.ctx.state==="suspended")this.ctx.resume().catch(()=>{});
+   if(this.ctx.state!=="running")this.ctx.resume().catch(()=>{});
   }catch{}
  },
- tone(f,to,dur,amp,delay=0,type="sine"){
+ tone(f,to,dur,amp,delay=0,type="sine",bus="world"){
   if(!this.ctx||!this.enabled)return;const ctx=this.ctx,t=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+.013);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  o.connect(g);g.connect(this.master);o.start(t);o.stop(t+dur+.015);
+  o.connect(g);routeAudio(g,bus);o.start(t);o.stop(t+dur+.015);
  },
  play(k){
-  if(k==="water"){this.tone(200,57,.18,.23);this.tone(610,235,.08,.055,.035);}
-  if(k==="bite"){this.tone(750,1090,.13,.14);this.tone(920,1300,.09,.11,.18);}
-  if(k==="cast")this.tone(490,155,.13,.07,0,"triangle");
-  if(k==="hook")this.tone(130,290,.09,.14,0,"triangle");
-  if(k==="buy"||k==="land"){this.tone(340,420,.12,.1);this.tone(540,660,.17,.11,.12);}
+  rigSound(k);
  },
  tick(t){
-  if(this.ctx&&this.enabled&&phase==="fight"&&held&&t>(this.nextClick||0)){this.nextClick=t+.145;this.tone(460,170,.034,.065,0,"triangle");}
-  if(this.ctx&&this.enabled&&!me.room&&t>this.nextBird){
-   this.nextBird=t+5+Math.random()*10+weatherAt().rain*18;
-   if(period(life.time)!=="noc"){this.tone(1890,2880,.13,.045);this.tone(2410,1530,.17,.04,.18);}
-   else this.tone(2800,3020,.07,.021);
-  }
+  if(!this.ctx||!this.enabled)return;
+  tickReel(t);
   if(this.ctx&&this.enabled&&!me.room&&villageEvent()==="Wiejska potańcówka"&&t>(this.nextBar||0)){
    this.nextBar=t+.36;const d=Math.hypot(me.x-v.town.x,me.z-v.town.z);
    if(d<23){const notes=[293.7,370,440,493.9,440,370,329.6,370,440,370,329.6,293.7],f=notes[Math.floor(t/.36)%notes.length];this.tone(f,f*1.002,.28,.066*(1-d/23),0,"triangle");}
@@ -145,15 +139,17 @@ function updateHUD(){
   $("fishStatus").textContent=ui("Hol · trudność "+q.rank+"/5");$("fightProgress").textContent=ui(Math.floor(cast.progress*100)+"% · "+(cast.tension>q.high?"odpuść":cast.tension<q.low?"zwijaj":q.pull>.68?"zryw ryby":"zielone pole"));}
  const lessonExpired=elapsed>12&&!lessonBoat&&(cv.clientWidth<=610||cv.clientHeight<=540);
  $("lesson").hidden=lessonExpired||!!life.rodStowed||!!me.room||!!me.guide||me.cycling||place==="town"||(!life.tutorial&&!lessonBoat)||!firstHelp||phase!=="idle";
- updateSummerHUD();
+ updateSummerHUD();tripHUD();anglingHUD();adventureHUD();
  $("lessonTitle").textContent=ui(lessonBoat?"Pierwsze wypłynięcie":"Pierwszy połów");
  $("lessonText").textContent=ui(lessonBoat?"Wypłyń na jezioro, zatrzymaj łódź i zarzuć wędkę. Po powrocie wybierz „Przybij do pomostu”.":"Zarzuć wędkę w jasny okrąg. Gdy spławik zanurkuje, zatnij. Podczas holu przytrzymuj i puszczaj zwijanie.");
 }
 function onPrimaryDown(e){
  sound.start();if(e.button!==undefined&&e.button!==0)return;
- if(inMenu||book.open||cast?.netted)return;
+ if(inMenu||book.open||cast?.netted||releaseTime>=0)return;
  if(trophy){handle("stowFish");return;}
  if(cast?.snagged){handle("free");return;}
+ if(cast?.scooping){scoop(cast);return;}
+ if(phase==="idle"&&life.power&&!isIce()&&!me.driving&&!me.room&&!life.rodStowed){charging={start:elapsed};return;}
  if(phase==="bite"){
   act();held=phase==="fight";updateHUD();return;
  }
@@ -171,14 +167,14 @@ function pressReel(e){
 }
 $("cast").addEventListener("pointerdown",pressReel);
 cv.addEventListener("pointerdown",e=>{
- if(!e.altKey&&!e.ctrlKey&&e.pointerType==="mouse"&&!me.room&&!me.driving&&!me.cycling&&!life.rodStowed)pressReel(e);
+ if(!e.altKey&&!e.ctrlKey&&(e.pointerType==="mouse"||bareScreen)&&!me.room&&!me.driving&&!me.cycling&&!life.rodStowed)pressReel(e);
 });
 $("cast").addEventListener("click",e=>{
  if(e.detail===0&&reelPointer===null){onPrimaryDown(e);release();}
 });
-function release(){if(held){held=false;updateHUD();}}
+function release(){powerRelease();if(held){held=false;updateHUD();}}
 function endReelPointer(e){
- if(reelPointer!==e.pointerId)return;
+ if(reelPointer!==e.pointerId)return;if(e.type==="pointercancel")charging=null;
  reelPointer=null;
  if(!keys.has("Space"))release();
 }
@@ -189,13 +185,15 @@ document.addEventListener("pointerlockchange",()=>{
 document.addEventListener("pointerdown",()=>sound.start(),{once:true});
 document.addEventListener("click",e=>{
  let b=e.target.closest("button");if(!b||b.disabled)return;
+ if(releaseTime>=0&&!inMenu&&!book.open)return;
  if(b.dataset.menu)openBook(b.dataset.menu);else if(b.dataset.do)handle(b.dataset.do);
 });
 $("close").onclick=closeBook;book.addEventListener("cancel",e=>{e.preventDefault();closeBook();});
 book.addEventListener("click",e=>{if(e.target===book){const r=book.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeBook();}});
 $("dismiss").onclick=()=>{life.tutorial=false;lessonBoat=false;save();updateHUD();};
 $("baitBtn").onclick=()=>openBook("bait");$("interact").onclick=interact;
-$("sound").onclick=()=>{sound.enabled=!sound.enabled;if(sound.enabled)sound.start();if(sound.master)sound.master.gain.value=sound.enabled?.31:0;$("sound").textContent=sound.enabled?"♪":"♩";$("sound").setAttribute("aria-label",ui(sound.enabled?"Wycisz dźwięk":"Włącz dźwięk"));$("sound").style.opacity=sound.enabled?1:.55;};
+$("sound").onclick=toggleMix;$("menuSound").onclick=toggleMix;
+document.addEventListener("click",e=>{if(e.target.closest("button")&&sound.enabled){sound.start();if(!e.target.closest("#cast,#sound,#menuSound"))rigSound("tap");}});
 $("range").oninput=e=>{range=Number(e.target.value);updateHUD();};
 let dragging=null;
 function canLook(){
@@ -215,7 +213,7 @@ function mouseMode(){
  }
 }
 cv.addEventListener("pointerdown",e=>{
- if(!canLook()||dragging)return;
+ if(!canLook()||dragging||bareScreen)return;
  cv.focus({preventScroll:true});
  if(e.pointerType==="mouse")return;
  cv.setPointerCapture(e.pointerId);dragging=[e.clientX,e.clientY,e.pointerId];
@@ -255,12 +253,15 @@ window.addEventListener("keydown",e=>{
  if(e.code==="Space"&&phase==="idle"&&e.target.closest("button")&&e.target.closest("button")!==$("cast"))return;
  if(["Space","ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.code))e.preventDefault();
  if(e.repeat)return;sound.start();keys.add(e.code);
+ if(tripKey(e.code))return;
  if(e.code==="Space")onPrimaryDown(e);
  if(e.code==="KeyE")interact();
  if(e.code==="KeyL")mouseMode();
  if(e.code==="KeyP")takePhoto();
  if(e.code==="KeyT")openBook("phone");
- if(e.code==="KeyZ")toggleFloatZoom();
+ if(e.code==="KeyZ")toggleFloatZoom();if(e.code==="KeyU")twitchLure();
+ if(e.code==="KeyI"&&cast){handle("scope");return;}
+ if(e.code==="KeyH"&&(zen()||bareScreen||e.shiftKey)){handle("hidehud");return;}
  if(e.code==="KeyN")handle("net");
  if(e.code==="KeyX"&&(phase==="wait"||phase==="throw"))act();
  if(e.code==="KeyC")toggleDrive();
@@ -270,18 +271,19 @@ window.addEventListener("keydown",e=>{
  if(e.code==="KeyI")openBook("bag");if(e.code==="KeyM")openBook("map");if(e.code==="KeyH")openBook("guide");
 });
 window.addEventListener("keyup",e=>{keys.delete(e.code);if(e.code==="Space"&&reelPointer===null)release();});
-function pauseInput(){reelPointer=null;releaseMouse();keys.clear();dragging=null;held=false;resetStick();prev=0;if(started)save();}
+function pauseInput(){charging=null;reelPointer=null;releaseMouse();keys.clear();dragging=null;held=false;resetStick();prev=0;if(started)save();}
 window.addEventListener("blur",pauseInput);document.addEventListener("visibilitychange",pauseInput);window.addEventListener("pagehide",pauseInput);
 let lastMesh=null,sceneTick=-1;
 function loop(now){
+ blendNature();pairPulse();
  let dt=prev?Math.min(.09,Math.max(0,(now-prev)/1000)):0;prev=now;
  if(!book.open&&!document.hidden&&!inMenu){
   advanceCrank(dt);
-  elapsed+=dt;passTime(dt/135);move(dt);fishing(dt);sound.tick(elapsed);ambientSounds(elapsed);permitCheck();saveTimer+=dt;
+  elapsed+=dt;tripTick(dt);outdoorTick(dt);passTime(dt/(life.style==="survival"?14:135));move(dt);fishing(dt);sound.tick(elapsed);ambientSounds(elapsed);permitCheck();saveTimer+=dt;
   if(saveTimer>12){save();saveTimer=0;}
  }
  // The journal covers the scene, so a paused arrangement only needs one draw.
- if(inMenu&&!book.open&&!document.hidden)menuTime+=dt*.85;
+ if(inMenu||eng.unavailable){requestAnimationFrame(loop);return;}
  const renderTime=elapsed+(inMenu?menuTime:0),tick=Math.floor(renderTime*(eng.mobile?22:30));
  if(sceneTick!==tick||!lastMesh||eng.width!==cv.width||cv.clientWidth!==eng.cssWidth||cv.clientHeight!==eng.cssHeight){
   sceneTick=tick;lastMesh=makeScene(renderTime);
@@ -289,12 +291,15 @@ function loop(now){
   eng.frame(camera.eye,camera.target,camera.fov,lastMesh,renderTime);eng.cssWidth=cv.clientWidth;eng.cssHeight=cv.clientHeight;
   if(photoPending)writePhoto();
  }
- if((frameHUD+=dt)>.12){updateHUD();frameHUD=0;}
+ if((frameHUD+=dt)>(phase==="bite"?.025:.112)){updateHUD();frameHUD=0;}
  requestAnimationFrame(loop);
 }
 function boot(){
- prepareLanguage();
- try{eng=new Engine(cv);setupLake(life.lake,life.position,false);checkAwards();showMenu();requestAnimationFrame(loop);}
+ prepareLanguage();syncSoundUI();
+ try{
+  try{eng=new Engine(cv);}catch(error){console.warn(error);eng={unavailable:true,rebuild(){}};}
+  setupLake(life.lake,life.position,false);checkAwards();showMenu();requestAnimationFrame(loop);
+ }
  catch(e){console.error(e);$("error").hidden=false;$("error").textContent=ui("Do uruchomienia widoku 3D włącz przyspieszenie grafiki w przeglądarce i otwórz grę ponownie.");}
 }
 cv.addEventListener("webglcontextlost",e=>{e.preventDefault();pauseInput();$("error").hidden=false;$("error").textContent=ui("Przywracanie obrazu 3D…");});

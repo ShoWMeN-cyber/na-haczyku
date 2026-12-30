@@ -17,7 +17,7 @@ void main(){roots=vec2(0.);wp=pos;wn=nor;wc=col;mat=floor(col.r*.5);wc.r-=2.*mat
   wc.gb-=texel*2.;
   roots=texel/vec2(1024.,512.)-vec2(0.,1.);
  }
- if(mode<.5&&((mat>26.5&&mat<30.5)||(mat>37.5&&mat<39.5))){
+ if(mode<.5&&((mat>23.5&&mat<24.5)||(mat>26.5&&mat<30.5)||(mat>37.5&&mat<42.5))){
   vec2 uv=floor(wc.gb*.5);
   wc.gb-=2.*uv;roots=uv/512.-6.;
  }
@@ -64,14 +64,15 @@ void main(){vec3 n=normalize(wn),c=wc;vec3 lamp=vec3(-.72,2.25,-.42)-wp;
  vec2 frame=1.-smoothstep(vec2(1.13,.53),vec2(1.53,.81),abs(pane));
  float patch=frame.x*frame.y*smoothstep(.03,.13,abs(pane.x))*smoothstep(.02,.12,abs(pane.y-.12));
  vec3 light=vec3(1.,.86,.71)*bounce+vec3(.68,.53,.37)*warm+vec3(.51,.65,.76)*windowLight;
- if(mat>37.5&&mat<38.5)c=wc*(.69+.87*relief(surfaceTex(6.,roots*3.1)));
+ if(mat>39.5&&mat<40.5)c=wc*(.57+1.35*fineGrain(2.,roots*2.));
+ else if(mat>37.5&&mat<38.5)c=wc*(.69+.87*relief(surfaceTex(6.,roots*3.1)));
  else if(mat>11.5&&mat<12.5)c=shirtColor(wc);
  else if(mat>12.5&&mat<13.5)c=strandColor(wc)*(.96+.128*n.y);
  else if(mat>17.5)c=wc;
  else if(mat>16.5)c*=.92+.19*relief(surfaceTex(6.,uv*3.2));
  else if(mat>15.5)c=texture2D(wardrobe,wc.xy).rgb;
  else if(mat>1.5&&mat<3.5){
-  vec3 board=surfaceTex(4.,uv*vec2(.67,1.2));
+  vec3 board=mix(surfaceTex(4.,uv*vec2(.67,1.2)),fineTex(3.,uv*vec2(1.13,2.1)),.43);
   c=mix(c,board*wc*vec3(1.91,2.77,3.8),.85);
  }else if(mat>10.5){
   c*=surfaceTex(5.,uv*.51)*vec3(1.16,1.28,1.44);
@@ -79,6 +80,7 @@ void main(){vec3 n=normalize(wn),c=wc;vec3 lamp=vec3(-.72,2.25,-.42)-wp;
  else if(mat>6.5&&mat<7.5)c=faceColor(wc)*1.025+vec3(.013,.012,.014);
  else if(mat>5.5&&mat<6.5)c=textile(c,uv);
  else if(mat<.5&&wc.r>wc.b*1.35&&wc.g<.62)c*=.46+1.47*relief(surfaceTex(4.,uv));
+ if(mat<.5)c*=.82+.31*fineGrain(5.,uv*2.);
  if(mat>6.5&&mat<7.5)light=mix(light,vec3(1.,.96,.935)*(.81+.16*daylight),.32);
  light+=vec3(.26,.205,.117)*patch*skylight*max(.0,dot(n,normalize(windowDir)));
  c*=light;
@@ -138,14 +140,16 @@ function linkGL(gl,vs,fs){
 class Engine{
  constructor(canvas){
   this.el=canvas;const gl=this.gl=canvas.getContext("webgl",{alpha:false,antialias:true,powerPreference:"high-performance"});
-  if(!gl)throw Error("WebGL");this.surface=linkGL(gl,sceneVS,sceneFS);this.sky=linkGL(gl,skyVS,skyFS);this.rain=linkGL(gl,skyVS,rainFS);
+  if(!gl)throw Error("WebGL");this.deep=linkGL(gl,skyVS,deepSky);this.surface=linkGL(gl,sceneVS,sceneFS);this.sky=linkGL(gl,skyVS,skyFS);this.rain=linkGL(gl,skyVS,rainFS);
   this.interior=linkGL(gl,sceneVS,roomFS);this.roomBuffer=gl.createBuffer();
   this.terrain=gl.createBuffer();this.water=gl.createBuffer();this.entities=gl.createBuffer();this.full=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,this.full);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   this.rt=gl.createTexture();this.fb=gl.createFramebuffer();this.depth=gl.createRenderbuffer();this.width=0;
   this.forest=gl.createBuffer();this.treeTexture=gl.createTexture();this.shadowTexture=gl.createTexture();
   this.shadowCanvas=document.createElement("canvas");this.shadowCanvas.width=this.shadowCanvas.height=1024;
-  this.canvasTexture(1,this.treeTexture,canopyAtlas(),true);
+  // Only draw the procedural fallback if the embedded tree image fails.
+  const blank=document.createElement("canvas");blank.width=blank.height=1;
+  this.canvasTexture(1,this.treeTexture,blank,true);
   this.lightStep=-1;this.mobile=matchMedia("(pointer:coarse)").matches;
   this.detail=surfaceNoise(gl);
   this.faceTexture=gl.createTexture();
@@ -154,7 +158,8 @@ class Engine{
   gl.activeTexture(gl.TEXTURE0);
   loadFaces(this);
   this.wardrobe=photoAtlas(this,7,wardrobeData,2048,2048);
-  this.surfaces=photoAtlas(this,5,surfaceData,1024,1024);
+  const tileSize=!this.mobile&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=4096?2048:1024;
+  this.surfaces=photoAtlas(this,5,surfaceData,tileSize,tileSize);
   this.landscape=photoAtlas(this,6,landscapeData,2048,1024);
   photoAtlas(this,1,groveData,this.mobile?1024:2048,this.mobile?1024:2048,this.treeTexture);
   this.renderScale=this.mobile?1.35:1.65;
@@ -187,7 +192,7 @@ class Engine{
   const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12);}gl.drawArrays(gl.TRIANGLES,first,count);
  }
  frame(eye,target,fov,mesh,t){
-  this.resize();const gl=this.gl,front=norm(sub(target,eye)),rightv=norm(cross(front,[0,1,0])),upv=cross(rightv,front);
+  this.resize();if(deepView())return renderBelow(this,mesh,t);const gl=this.gl,front=norm(sub(target,eye)),rightv=norm(cross(front,[0,1,0])),upv=cross(rightv,front);
   const h=Math.tan(fov*.5),lens=[h*this.width/this.height,h],hour=life.time,alt=hour>=4.8&&hour<=20.7?Math.sin((hour-4.8)/15.9*Math.PI):-Math.sin(((hour+3.3)%24)/8.1*Math.PI);
   if(me.room){
    const u=this.interior.u;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,this.width,this.height);
@@ -200,6 +205,8 @@ class Engine{
   const light=sat((alt+.2)*2.9),warm=sat(1-Math.abs(alt)*2)*light;
   const palette=(a,b,c)=>hex(a).map((v,i)=>lerp(lerp(v,hex(b)[i],light),hex(c)[i],warm*.67));
   const w=weatherAt(),cover=w.cloud;
+  // Slow gust fronts drive the waves and the trees with the same wind.
+  w.wind=sat(w.wind*(.91+.24*Math.sin(t*.48)+.12*Math.sin(t*1.21)),.04,1.22);
   const overcast=(colors,gain)=>colors.map((c,i)=>lerp(c,(.16+.53*light)*[.93,1,1.03][i],gain));
   const fog=overcast(palette(0x253754,0xb6d4e5,0xffcb93),cover*.65+w.haze*.20);
   const high=overcast(palette(0x0b162e,0x367dbd,0x538db5),cover*.79+w.haze*.16);
@@ -212,7 +219,11 @@ class Engine{
    gl.bindFramebuffer(gl.FRAMEBUFFER,reflected?this.fb:null);gl.viewport(0,0,reflected?this.rw:this.width,reflected?this.rh:this.height);gl.clear(gl.DEPTH_BUFFER_BIT);
    gl.disable(gl.DEPTH_TEST);gl.useProgram(this.sky.p);basis(this.sky.u,mirror);gl.uniform1i(this.sky.u.scenery,6);gl.uniform3fv(this.sky.u.high,high);
    gl.disableVertexAttribArray(1);gl.disableVertexAttribArray(2);gl.bindBuffer(gl.ARRAY_BUFFER,this.full);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);
-   const u=this.surface.u;gl.useProgram(this.surface.p);basis(u,mirror);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.ambient,ambient);gl.uniform2f(u.resolution,this.width,this.height);
+   const u=this.surface.u;gl.useProgram(this.surface.p);basis(u,mirror);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.ambient,ambient);
+   const icePos=cast||targetPoint();
+   gl.uniform4f(u.seasonal,0,season(),sat((wetUntil-elapsed)/22),0);
+   gl.uniform4f(u.wakes,boat.x,boat.z,Math.abs(boat.speed),life.gear.boat?boat.a:0);
+   gl.uniform2f(u.hole,icePos.x,icePos.z);gl.uniform2f(u.resolution,this.width,this.height);
    gl.uniform1i(u.wardrobe,7);gl.uniform1i(u.materials,5);gl.uniform2f(u.actor,me.x,me.z);gl.uniform3f(u.fire,v.camp.x,v.camp.y+.45,v.camp.z);gl.uniform3f(u.square,v.town.x,v.town.y+2.5,v.town.z);gl.uniform4fv(u["footprints[0]"],stepsNearEye);gl.uniform4fv(u["people[0]"],peopleShadow);
    gl.uniform4fv(u.hound,dogShadow);
    const parked=streetCar();

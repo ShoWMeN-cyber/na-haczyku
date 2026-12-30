@@ -84,7 +84,7 @@ function buildForest(v){
  const fringe=seeded(4362+l.seed);
  for(let i=0;i<[560,240,415][life.lake];i++){
   const a=fringe()*TAU,r=1.13+fringe()**1.5*.81,[x,z]=polar(l,a,r);
-  if(inTownClearing(x,z)||innClearing(x,z,v)||Math.abs(x)<6&&z>v.tip)continue;
+  if(nearHouse(x,z,3)||inTownClearing(x,z)||innClearing(x,z,v)||Math.abs(x)<6&&z>v.tip)continue;
   if([v.camp,v.home,v.restaurant].some(p=>Math.hypot(p.x-x,p.z-z)<7))continue;
   if(life.lake===0&&a>4.44&&a<5.14&&r<1.32)continue;
   if(life.lake===1&&r<1.31||life.lake===2&&r<1.46)continue;
@@ -93,7 +93,7 @@ function buildForest(v){
  }
  for(let i=0;i<[820,190,670][life.lake];i++){
   const angle=rand()*TAU,r=1.045+rand()**1.24*1.96,[x,z]=polar(l,angle,r);
-  if(inTownClearing(x,z)||innClearing(x,z,v)||[v.home,v.restaurant,v.camp,v.pier].some(p=>Math.hypot(p.x-x,p.z-z)<8)||z>v.tip&&Math.abs(x)<5.6)continue;
+  if(nearHouse(x,z,3)||inTownClearing(x,z)||innClearing(x,z,v)||[v.home,v.restaurant,v.camp,v.pier].some(p=>Math.hypot(p.x-x,p.z-z)<8)||z>v.tip&&Math.abs(x)<5.6)continue;
   if(r<1.095&&angle>.95&&angle<2.38)continue;
   if(life.lake===0&&angle>4.35&&angle<5.30&&r<1.37)continue;
   if(life.lake===1&&r<1.40&&Math.sin(angle)<.70)continue;
@@ -132,6 +132,13 @@ function canopyShadows(trees,sun,canvas){
  };
  shadeBuilding({x:0,z:v.shore-4.9},1.87,4.96,.68);
  shadeBuilding(v.restaurant,3.8,2.4,3.3);shadeBuilding(v.home,2.65,2.1,3.15);
+ if(housing()==="owned"){
+  const site=retreat(),p=site.at(0,-8);
+  shadeBuilding(p,3.27,3,3.56);
+  g.save();g.translate(p.x,p.z);g.rotate(site.a);
+  g.fillStyle="#615c50";g.fillRect(-3.33,-3,6.66,6);
+  g.fillStyle="#817866";g.fillRect(-1,-16,2,13);g.restore();
+ }
  for(const [x,z] of plazaLots)shadeBuilding({x:v.town.x+x,z:v.town.z+z},2.1,1.8,2.6);
  for(const tree of trees){
   const len=tree.h*slope*.71,r=tree.wide*.37;

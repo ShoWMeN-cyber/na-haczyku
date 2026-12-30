@@ -44,6 +44,11 @@ function replyText(){
    later:"Around "+hour+" I’d go after "+laterName+". Try casting "+laterSpot+"."
   });
  }
+ if(topic==="myth"){
+  const list=mythFish.filter(x=>x[1]===life.lake);
+  const a=list.length?list[(life.day+speaker)%list.length]:mythFish[(life.day+speaker)%5];
+  return a[3]+" · "+ui(lakes[a[1]].name)+". "+a[5];
+ }
  return lines[topic];
 }
 function tableDialogue(line=replyText()){
@@ -51,5 +56,5 @@ function tableDialogue(line=replyText()){
  const activeMark=markedReport()?.slot===dailyReport(speaker).slot;
  const quote=language==="en"?"“":"„";
  const person=(i)=>'<button data-do="speaker|'+i+'" aria-pressed="'+(i===speaker)+'">'+locals[i]+'</button>';
- return '<div class="company">'+person(0)+person(1)+'<button class="stand" data-do="stand">Wstań</button></div><p aria-live="polite"><b>'+locals[speaker]+'</b> '+quote+line+'”</p><div class="questions">'+btn("Gdzie biorą?","ask|spot")+btn("Na co łowić?","ask|bait")+btn("A później?","ask|later")+(["spot","bait"].includes(topic)?btn(activeMark?"Na mapie ✓":"Zaznacz łowisko","pinFish",activeMark):"")+'</div>';
+ return '<div class="company">'+person(0)+person(1)+'<button class="stand" data-do="stand">Wstań</button></div><p aria-live="polite"><b>'+locals[speaker]+'</b> '+quote+line+'”</p><div class="questions">'+btn("Gdzie biorą?","ask|spot")+btn("Na co łowić?","ask|bait")+btn("A później?","ask|later")+btn(L("Legendy","Legends"),"ask|myth")+(["spot","bait"].includes(topic)?btn(activeMark?"Na mapie ✓":"Zaznacz łowisko","pinFish",activeMark):"")+'</div>';
 }

@@ -94,7 +94,7 @@ function drawCycles(m,t){
  });
 }
 function toggleCycle(){
- if(me.driving||trophy||!life.owned.includes("skladak")||me.aboard||me.room||phase!=="idle"||book.open||inMenu)return;
+ if(me.chair||me.driving||trophy||!life.owned.includes("skladak")||me.aboard||me.room||phase!=="idle"||book.open||inMenu)return;
  me.cycling=!me.cycling;keys.clear();resetStick();sceneTick=-1;
  if(me.cycling)sound.tone(1130,865,.15,.065);
  say(me.cycling?"Wsiadasz na składak. Kieruj tak jak podczas chodzenia.":"Składasz rower i idziesz pieszo.");save();updateHUD();

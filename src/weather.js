@@ -8,6 +8,10 @@ const skyTypes=[
 ];
 const weatherFronts=[0,1,2,3,0,4,1,0,3,2,1,0,3,4,0,1,5,1,3];
 function weatherAt(day=life.day,hour=life.time,id=life.lake){
+ if(life.free&&skyTypes[life.weatherPreset]){
+  const type=skyTypes[life.weatherPreset];
+  return {...type,storm:type===skyTypes[5]?1:0,damp:type.rain,dawn:Math.exp(-((hour-5.8)**2)/2.4)};
+ }
  const t=((day-1)*24+hour-7-1/3)/.62+[0,4,7][id]+weatherFronts.length*5;
  const block=Math.floor(t),phase=t-block,blend=sat((phase-.66)/.34),s=blend*blend*(3-2*blend);
  const first=skyTypes[weatherFronts[block%weatherFronts.length]],next=skyTypes[weatherFronts[(block+1)%weatherFronts.length]];
@@ -24,7 +28,14 @@ float streak(vec2 p,float seed){
 }
 void main(){vec2 p=uv*vec2(resolution.x/resolution.y,1.);
  float alpha=streak(p*vec2(27.,4.8),1.)*.39+streak(p*vec2(45.,8.0)+.37,3.)*.22;
- gl_FragColor=vec4(.79,.85,.88,alpha*intensity);}`;
+ vec2 glass=p*vec2(7.5,6.8);glass.y+=clock*.083;
+ vec2 id=floor(glass);
+ float seed=fract(sin(dot(id,vec2(37.34,17.41)))*185.14);
+ vec2 d=fract(glass)-vec2(.21+.59*seed,.45+.17*sin(seed*41.));
+ float edge=length(d*vec2(1.,.79));
+ float bead=(1.-smoothstep(.056,.067,edge))*step(.74,seed);
+ float spec=1.-smoothstep(.006,.026,length(d-vec2(-.02,.024)));
+ gl_FragColor=vec4(mix(vec3(.79,.85,.88),vec3(.27+.66*spec+.32*smoothstep(.04,.066,edge)),bead),(alpha+bead*(.25+.68*spec))*intensity);}`;
 
 function lightningAt(t){
  const phase=(t+2.17)%14.7;

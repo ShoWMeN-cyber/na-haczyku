@@ -1,0 +1,48 @@
+#game #frontMenu #deepLink{display:inline-flex;align-items:center;justify-content:center;gap:12px;border:1px solid #ffdc9861;background:#0e2722b8;border-radius:32px;padding:10px 19px;font:650 13px system-ui;letter-spacing:.045em;color:#ffe4ad;order:3;margin-top:21px}
+#game #frontMenu #deepLink:hover{background:#285549}
+#game #frontMenu .lodgeTools{order:4}
+#game #frontMenu #newGame{order:5}
+#game #frontMenu .modes{order:2}
+#game #frontMenu .lodgeTools{margin-top:20px}
+#book .tripHub{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px;margin:14px 0}
+#book .tripHub button{border:1px solid #b5c8b9;background:#f2f4eb;color:#133a32;min-height:44px;font-weight:650;margin:0;padding:9px}
+#book .tripHub button:hover,#book .tripHub button:focus{background:#154f43;color:white}
+#book .tripBack{position:sticky;bottom:0;padding:8px 0 0;background:linear-gradient(transparent,#f5f4ed 35%);text-align:right}
+#book .invite{letter-spacing:.13em;user-select:text;-webkit-user-select:text}
+#book .enterPair{display:flex;gap:8px;margin:16px 0}
+#joinPair{min-width:0;max-width:215px;width:62%;font-size:17px;border-radius:8px;border:1px solid #aeb8b4;padding:8px;touch-action:auto;user-select:text;-webkit-user-select:text}
+#book .album{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.album img{border-radius:8px;width:100%;height:auto}
+#game #scope{background:#154d51ef;color:white;border:1px solid #8cc9c4}
+#game.at-menu>:is(#lakePulse,#diveTag,#unhide),#game.deep3>:is(.vitals,#location,#lesson,#floatView,#nearTalk),#game.pro3 :is(#fightInfo,#lesson,#twitch),#game.bare>:not(#view,#unhide,dialog,#frontMenu){display:none!important}
+#game.bare #unhide{position:absolute;bottom:max(15px,env(safe-area-inset-bottom));right:16px;width:44px;height:44px;font-size:23px;border:0;background:#0018134a;border-radius:50%;color:#fff8}
+#diveTag,#lakePulse{pointer-events:none;position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;top:max(5.5vh,env(safe-area-inset-top));padding:7px 13px;color:#ffe9b7;background:#102e2dd9;font:650 12px system-ui;letter-spacing:.065em;border-radius:17px}
+#diveTag{color:#d3fbef;top:17%;border:1px solid #99cfb962}
+#powerBar,#scoopBar{position:relative;height:22px;border-radius:8px;margin:8px;background:linear-gradient(90deg,#18463f 72%,#fcbe62 72% 91%,#854632 91%);border:1px solid #f4e3ba}
+#powerBar span{font-size:13px;font-weight:700;color:white;padding:2px 6px}
+#powerBar i,#scoopBar i{position:absolute;top:-3px;bottom:-3px;width:4px;background:white;left:50%}
+#scoopBar{background:#0d4540}
+#scoopBar span{position:absolute;top:-4px;bottom:-4px;left:var(--net);width:27%;transform:translateX(-50%);border:3px solid #ffd687;border-radius:30px}
+#scoopBar i{background:#cffedf;left:var(--fish);width:10px;transform:translateX(-50%);top:4px;bottom:4px;border-radius:50%}
+@media(max-width:680px){
+ #game #frontMenu #deepLink{padding:9px 16px;margin-top:11px;font-size:13px}
+ #game #frontMenu .lodgeTools{margin-top:10px}
+ #lakePulse{font-size:11px;top:calc(87px + env(safe-area-inset-top))}
+ #game #reserveTools{max-width:52vw;flex-wrap:wrap;justify-content:end}
+ #game #reserveTools button{font-size:12px;min-height:37px;padding:5px 8px}
+ #game #diveTag{top:26%}
+}
+@media(orientation:landscape) and (max-height:590px){
+ #game #frontMenu #deepLink{position:fixed;top:max(10px,env(safe-area-inset-top));left:39%;margin:0;padding:7px 13px;font-size:12px}
+ #game #frontMenu .lodgeTools{margin-top:9px}
+ #game #reserveTools{right:max(12px,env(safe-area-inset-right));top:26%;flex-direction:column;align-items:end}
+ #game.duel #reserveTools{top:13%;right:24%}
+ #game #lakePulse{top:19%;font-size:11px}
+ #diveTag{top:21%}
+}
+
+#book button[data-do^="duo|"],#book .tripBack button{min-height:44px;padding:10px 18px;font:650 15px system-ui;border:1px solid #28524747;background:#f5f6ef;color:#19433c;cursor:pointer}
+#book button[data-do="duo|create"],#book button[data-do="duo|join"],#book .tripBack button{background:#154f43;color:#fff}
+#book button[data-do="duo|leave"]{margin-top:14px}
+#book button[data-do^="duo|"]:disabled{opacity:.6}
+#book #pairNote:empty{margin:0}

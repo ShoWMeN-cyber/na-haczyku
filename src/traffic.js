@@ -1,7 +1,7 @@
 // Coordinates are in metres. Car dimensions include bumpers and mirrors.
 function streetCar(){
  if(me.driving)return null;
- if(!life.owned.includes("kombi"))return {x:v.town.x-6,y:v.town.y+.06,z:v.town.z-6.3,a:1.04};
+ if(!hasAuto())return {x:v.town.x-6,y:v.town.y+.06,z:v.town.z-6.3,a:1.04};
  const p=life.summer.parked;
  return p?.lake===life.lake?p:null;
 }

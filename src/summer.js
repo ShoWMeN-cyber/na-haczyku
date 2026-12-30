@@ -21,6 +21,7 @@ function anglerBond(i){
  if(s.friends[k]%3===0){s.feed+=2;say(L("Prezent od znajomego · 2 porcje zanęty","A friend's gift · 2 portions of groundbait"));}
 }
 function condition(hours,rest=false){
+ if(life.free){refreshFree();return;}
  const s=life.summer,w=weatherAt(),inside=rest||me?.room||me?.driving;
  const exertion=me?.cycling?1.36:phase==="fight"?1.5:1;
  const change=rest?.44:exertion;
@@ -43,6 +44,7 @@ function vitalsPanel(){
  row(L("Reputacja","Reputation"),s.honour+" · "+L("Co 3 spotkania znajomy przynosi zanętę. Od 5 punktów w sklepie dostajesz 2 dodatkowe porcje.","Every third meeting earns groundbait. At 5 points, shops give you 2 extra portions."));
 }
 function permitCheck(){
+ if(life.free)return;
  const s=life.summer;
  if(trophy||s.checked===life.day||life.day<2||!life.fish.length||phase!=="idle"||inMenu||book.open||me.room||me.driving||me.cycling)return;
  if(life.time<8||life.time>=18||!me.aboard&&ratio(me.x,me.z)>1.16)return;
@@ -85,7 +87,7 @@ function phonePage(){
    out+='<span>'+String(Math.floor(h%24)).padStart(2,"0")+":"+String(Math.floor(h*60)%60).padStart(2,"0")+'<b>'+ui(w.name)+'</b>'+Math.round(w.wind*28)+' km/h</span>';
   }
   out+='</div></section>'+vitalsPanel()+row(L("Twój zestaw","Your rig"),ui(methods[s.method])+" · "+ui(stock[life.gear.bait][0]),btn(L("Zmień","Change"),"open|bait",phase!=="idle"));
-  if(life.owned.includes("kombi"))out+=row(L("Stare kombi","Vintage estate"),L("Na lądzie wsiądziesz klawiszem C.","Press C on land to get in."),btn(me.driving?L("Wysiądź","Get out"):L("Wsiądź","Drive"),"drive",!!me.room||me.aboard||phase!=="idle"||!me.driving&&life.buzz>=1));
+  if(hasAuto())out+=row(isSUV()?L("Terenówka 4×4","4×4 truck"):L("Stare kombi","Vintage estate"),L("Na lądzie wsiądziesz klawiszem C.","Press C on land to get in."),btn(me.driving?L("Wysiądź","Get out"):L("Wsiądź","Drive"),"drive",!!me.room||me.aboard||phase!=="idle"||!me.driving&&life.buzz>=1));
  }else if(phoneTab==="mail"){
   out+=row(L("Straż rybacka","Fisheries patrol"),s.card?L("Karta ważna na trzech jeziorach.","Your permit covers all lakes."):L("Od jutra sprawdzamy karty w godzinach 8–18. Kartę kupisz u rybaka za 20 zł. Brak karty kosztuje do 12 zł.","Checks from day two, 8 am–6 pm. A permit costs 20 zł at the fisher's house. Penalty up to 12 zł."));
   localInn().guests.forEach((name,i)=>{
@@ -112,7 +114,7 @@ function squarePage(){
 }
 function locker(type){
  const s=life.summer;
- if(type==="boot")return life.owned.includes("kombi")?s.boot:null;
+ if(type==="boot")return hasAuto()?s.boot:null;
  return sheltered()?(s.chests[life.lake]||=[]):null;
 }
 function lockerPanel(type){
@@ -183,14 +185,14 @@ function summerAction(op,id){
  case "permit":if(where==="home"&&!s.card&&pay(20))s.card=true;break;
  case "job":
   if(where==="home"&&phase==="idle"&&s.questDay!==life.day&&life.time>=5&&life.time<20){
-   s.questDay=life.day;passTime(1);life.cash+=48;s.honour++;life.energy=Math.max(0,life.energy-9);
+   s.questDay=life.day;passTime(1);life.cash+=48;s.honour++;if(!life.free)life.energy=Math.max(0,life.energy-9);
   }break;
  case "water":if(where==="grocer"&&pay(3))s.water++;break;
  case "sipWater":if(s.water&&s.thirst>=1){s.water--;s.thirst=Math.max(0,s.thirst-55);}break;
  case "warm":if(where==="camp"||where==="cottage"&&sheltered()){passTime(.25);s.temp=36.7;s.wet=0;}break;
  case "buyEstate":if(where==="town"&&!life.owned.includes("kombi")&&pay(stock.kombi[2])){s.parked={...streetCar(),lake:life.lake};life.owned.push("kombi");}break;
  case "lease":if(where==="cottage"&&!sheltered()&&pay(35))s.houses[life.lake]=timeAt()+24;break;
- case "buyHouse":if(where==="cottage"&&housing()!=="owned"&&pay(650))s.houses[life.lake]="owned";break;
+ case "buyHouse":if(where==="cottage"&&housing()!=="owned"&&pay(650)){s.houses[life.lake]="owned";eng.rebuild();}break;
  case "pack":case "unpack":{
   if(!["boot","cottage"].includes(where))return true;
   const box=locker(where);if(!box)return true;
@@ -232,7 +234,7 @@ function summerExtras(){
   (!life.owned.includes("net")?row("Podbierak",stock.net[4],btn("55 zł","stock|net",life.cash<55)):"");
  if(where==="bag"&&bagTab==="stats")return vitalsPanel();
  if(where==="bag"&&bagTab==="food")return row(L("Woda źródlana","Spring water"),"−55%",btn(L("Napij się","Drink water")+" × "+s.water,"sipWater",!s.water||s.thirst<1));
- if(where==="bag"&&bagTab==="gear"&&life.owned.includes("kombi"))return btn("Bagażnik","open|boot");
+ if(where==="bag"&&bagTab==="gear"&&hasAuto())return btn("Bagażnik","open|boot");
  if(where==="guide"&&guideTab==="world")return '<h3>'+L("Telefon i życie we wsi","Phone and village life")+'</h3><p>'+L("Otwórz Telefon (T). Sprawdzisz pogodę, głód, pragnienie, ubrania i zawody. W wiadomościach czekają wskazówki znajomych. Na placu możesz wynająć lub kupić domek i kupić kombi. Wsiadaj klawiszem C lub przez telefon. W i S odpowiadają za jazdę, A i D za skręcanie. Ryby schowasz w bagażniku przez Plecak → Wyposażenie. Od drugiego dnia straż sprawdza karty. U rybaka kupisz kartę i dorobisz przy rozładunku.","Open Phone (T) for weather, hunger, thirst, clothes and tournaments. Check messages for friends’ tips. Rent or buy a cottage and buy a car at the square. Use C or Phone to drive. W/S controls speed and A/D steers. Store fish in Backpack → Equipment. Permit checks begin on day two. Visit the fisher to buy a permit and help unload fish.")+'</p>'+legendPanel();
  if(where==="guide"&&guideTab==="start")return '<h3>'+L("Metody i podbierak","Methods and net")+'</h3><p>'+L("Kliknij nazwę przynęty przy suwaku, żeby wybrać grunt, spławik lub spinning. Do spinningu kup błystkę. Przytrzymuj zwijanie z przerwami, potem puść i zatnij. Zanęta przyspiesza brania. Na zaczepie naciśnij Odczep. W trakcie holu zmieniaj hamulec suwakiem lub klawiszami [ i ]. Od 82% możesz użyć kupionego podbieraka (N). Po złowieniu wybierz Pokaż okaz i naciśnij P lub aparat.","Select the bait name next to the slider to change methods. Buy a spinner for spinning. Hold and pause retrieval, then release and strike. Groundbait speeds up bites. Tap Free line on snags. Set drag with the slider or [ and ]. Use a purchased landing net (N) at 82%. After landing a fish, select Show catch and use P or the camera.")+'</p>';
  return "";

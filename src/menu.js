@@ -45,15 +45,21 @@ function checkAwards(){
 }
 function showMenu(){
  releaseMouse();
- inMenu=true;keys.clear();held=false;resetStick();sceneTick=-1;
+ charging=null;bareScreen=false;inMenu=true;keys.clear();held=false;resetStick();sceneTick=-1;
  $("game").classList.add("at-menu");$("frontMenu").hidden=false;
  $("resumeGame").firstElementChild.textContent=ui(started?"Wróć do gry":hasAdventure?"Kontynuuj wyprawę":"Rozpocznij wyprawę");
+ $("modeLabel").textContent=life.free?L("Wróć do kariery","Back to career"):L("Tryb swobodny","Free fishing");
+ $("modeName").textContent=life.free?L("Swobodny","Free"):L("Kariera","Career");
  $("newGame").hidden=!(started||hasAdventure);$("menuLake").textContent=ui(lake().region+" · "+lake().name);
  $("menuStamp").textContent=ui("Dzień "+life.day+"  /  "+clockText());
+ if(life.survival)$("modeName").textContent="Survival";
+ const goal=dayGoal();
+ $("todayGoal").textContent=(goal.won?"✓ ":"")+L("Gatunek dnia","Daily target")+"  ·  "+ui(fish[goal.id][0])+(goal.won?"":"  +8 XP");
  $("menuAwards").textContent=Object.keys(achievementLog().unlocked).length+" / "+trophies.length;
  $("resumeGame").focus({preventScroll:true});
 }
 function resumeGame(){
+ if(eng?.unavailable){openBook("graphics");return;}
  if(book.open)closeBook();inMenu=false;started=true;hasAdventure=true;prev=0;sceneTick=-1;saveTimer=0;
  $("frontMenu").hidden=true;$("game").classList.remove("at-menu");keys.clear();resetStick();cv.focus({preventScroll:true});save();updateHUD();
 }
@@ -92,5 +98,6 @@ function saveAction(op,id){
  }else if(op==="restore"){
   const data=readLife(id==="auto"?saveID:slotKey(Number(id)));if(!data){saveFeedback="Tego zapisu nie udało się odczytać.";openBook("saves");return;}
   restoreAdventure(data);say("Wczytano wyprawę.");
- }else if(op==="restart")restoreAdventure(newLife());
+ }else if(op==="restart"&&life.survival){saveID=careerID;restoreAdventure(readLife(saveID)||newLife());}
+ else if(op==="restart")restoreAdventure(life.free?freeTrip():newLife());
 }

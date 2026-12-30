@@ -13,7 +13,10 @@ function groundHound(x,y,z,a){
  model.lake=life.lake;model.slopeZ=slopeZ;
  return houndBody=model;
 }
-function houndSite(){return {x:v.camp.x-2.9,z:v.camp.z-1.94,a:1.0};}
+function houndSite(){
+ if(life.dog==="stay"&&life.stay?.lake===life.lake)return life.stay;
+ if(life.dog==="boat"&&me.aboard)return {x:boat.x+.63*Math.sin(boat.a),z:boat.z-.63*Math.cos(boat.a),a:boat.a,deck:true};
+ return {x:v.camp.x-2.9,z:v.camp.z-1.94,a:1.0};}
 function houndPaw(m,x,y,z,r){
  const old=m.material;
  m.material=24;
@@ -44,7 +47,7 @@ function houndTorso(){
   const dark=easeWalk((z+.077-.046*Math.cos(9*y)-.052*Math.sin(13*x))/.034)*easeWalk((y-.18)/.06);
   const bib=easeWalk((-z-.113-.31*Math.abs(x)+.016*Math.sin(38*y))/.044);
   const hue=mixPoint(mixPoint(hex(tan),hex(saddle),dark),hex(chest),bib);
-  for(let j=0;j<3;j++)m.data[i+6+j]=(j?0:48)+hue[j]*(.68+.32*sat(y*5));
+  for(let j=0;j<3;j++)m.data[i+6+j]=(j?2*Math.floor(m.data[i+6+j]/2):48)+hue[j]*(.68+.32*sat(y*5));
  }
  for(const k of [-1,1]){
   const X=k*.086;
@@ -83,7 +86,7 @@ function houndFace(m,t){
   const blaze=easeWalk((.022+.009*Math.sin(y*31)-Math.abs(x-.004*Math.sin(y*67)))/.008)*sat(-z*22);
   const white=Math.max(blaze,easeWalk((-.018-y)/.051));
   const hue=mixPoint(hex(tan),hex(chest),white);
-  for(let j=0;j<3;j++)m.data[i+6+j]=(j?0:48)+hue[j];
+  for(let j=0;j<3;j++)m.data[i+6+j]=(j?2*Math.floor(m.data[i+6+j]/2):48)+hue[j];
  }
  const blink=1-.96*Math.max(0,Math.cos(t*1.76))**250;
  const breath=Math.sin(t*7)*.006;
@@ -125,9 +128,12 @@ function houndFace(m,t){
  m.oval(-.008,.024,-.239,.015,.002,.003,0x74675b,9);
 }
 function drawCampDog(m,t){
- const {x,z,a}=houndSite(),dist=Math.hypot(me.x-x,me.z-z);
+ if(life.dog==="follow"&&!me.aboard&&!me.driving&&!me.cycling){
+  walkHound(m,{x:me.x-1.11*Math.sin(cam),z:me.z+1.11*Math.cos(cam),a:cam,y:me.y,gait:walkCycle/TAU,stride:+(Math.hypot(stick.x,stick.y)>.2||keys.has("KeyW")||keys.has("KeyS")),pet:true},t);return;
+ }
+ const {x,z,a,deck}=houndSite(),dist=Math.hypot(me.x-x,me.z-z);
  if(dist>23)return;
- const y=landY(x,z)-.004;
+ const y=deck?.22+.035*Math.sin(t*1.7):landY(x,z)-.004;
  m.instance(groundHound(x,y,z,a),x,y,z,a);
  const tail=new Geometry(),wag=.75+.63*Math.sin(t*(dist<4?5.4:3.1));
  const tailRing=(s,r)=>[[Math.sin(wag*s)*s*.31,.094+.066*s*s+Math.max(0,houndBody.slopeZ)*(.186+s*.35),.186+Math.cos(wag*s)*s*.35],r];
@@ -166,7 +172,7 @@ function walkHound(m,p,t){
  const c=Math.cos(p.a),s=Math.sin(p.a);
  const home={x:p.x+.76*c+.47*s,z:p.z+.76*s-.47*c,a:p.a};
  home.y=landY(home.x,home.z);
- const q=clearRoute(home,"hound",t,.34);
+ const q=p.pet?{...home,y:walkHeight(home.x,home.z)??me.y}:clearRoute(home,"hound",t,.34);
  dogShadow.set([q.x,q.z,c,s]);
  if(Math.hypot(me.x-q.x,me.z-q.z)>29||behindEye(q.x,q.z,2))return;
  const {tan,chest,saddle}=houndColors,phase=(p.gait*2)%1;
@@ -180,7 +186,7 @@ function walkHound(m,p,t){
  for(let i=start;i<h.data.length;i+=9){
   const Y=h.data[i+1],Z=h.data[i+2];
   const hue=mixPoint(mixPoint(hex(tan),hex(saddle),easeWalk((Y-.285-.031*Math.sin(23*Z))/.058)*easeWalk((Z+.228)/.112)),hex(chest),easeWalk((.279-Y-.042*Math.sin(12*Z))/.067));
-  for(let j=0;j<3;j++)h.data[i+6+j]=(j?0:48)+hue[j];
+  for(let j=0;j<3;j++)h.data[i+6+j]=(j?2*Math.floor(h.data[i+6+j]/2):48)+hue[j];
  }
  const sniff=Math.max(0,Math.sin(t*1.5))**6*(1-p.stride);
  const headY=.559-.144*sniff+.013*Math.sin(phase*TAU*2+.1)*p.stride;
@@ -215,6 +221,7 @@ function walkHound(m,p,t){
  curvedLimb(h,[[tail(.72),.022],[tail(.91),.015],[tail(1),.003]],chest,12,[1,0,0]);
  m.instance(h,q.x,y,q.z,p.a);
  renderHoundHead(m,q.x+s*.309,y+headY,q.z-c*.309,p.a+.17*Math.sin(t*1.38),.052*Math.sin(t*2.52),-.46*sniff-.063,t);
+ if(p.pet)return;
  const swing=.099*Math.cos(p.gait*TAU-.22)*p.stride-.047*(1-p.stride);
  const shift=.027*Math.sin(p.gait*TAU-.11)*p.stride+.019*(1-p.stride);
  const u=shift+.298+.20*swing,w=-.21-.012*p.stride+.287*swing;

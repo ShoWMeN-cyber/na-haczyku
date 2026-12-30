@@ -21,6 +21,7 @@ function chart(){
  for(let k=1;k<31;k++){contour(1+k*.11);g.strokeStyle=k%5?"#83947835":"#788e754f";g.lineWidth=k%5?.8:1.3;g.stroke();}
  contour(1);g.fillStyle=["#81b2ae","#9eaf88","#80a6b6"][life.lake];g.fill();g.strokeStyle="#527771";g.lineWidth=2;g.stroke();
  for(const r of [.8,.6,.4]){contour(r);g.strokeStyle="#ffffff39";g.lineWidth=1;g.stroke();}
+ drawBathymetry(g,px,pz,scale,contour);
  if(life.lake===1)for(const p of reedIslands){g.fillStyle="#909463";g.beginPath();g.ellipse(px(p.x),pz(p.z),p.rx*scale,p.rz*scale,0,0,TAU);g.fill();}
  if(life.lake===2){const z=-.77*l.rz;g.beginPath();let first=true;for(let x=-l.rx*1.3;x<l.rx*1.3;x+=.5)if(ratio(x,z)<=1.01){if(first)g.moveTo(px(x),pz(z));else g.lineTo(px(x),pz(z));first=false;}g.strokeStyle="#616b68";g.lineWidth=5;g.stroke();}
  for(const id of ["town","restaurant","home"]){const points=footRoute(id);g.beginPath();points.forEach((p,i)=>{if(i===0)g.moveTo(px(p.x),pz(p.z));else g.lineTo(px(p.x),pz(p.z));});g.strokeStyle=id===me.guide?"#a4652b":"#9a825e";g.lineWidth=id===me.guide?4:2;g.stroke();}
@@ -43,6 +44,7 @@ function chart(){
   g.fillStyle="#fff5dc";g.fillText("ABCD"[site.i],x,z+5);
   pins.push({id:site.id,x,z});
  }
+ mapRetreat(g,px,pz,pins);
  const tip=markedReport();if(tip){g.beginPath();g.arc(px(tip.x),pz(tip.z),6.5,0,TAU);g.strokeStyle="#ad5226";g.lineWidth=3;g.stroke();}
  g.beginPath();g.arc(px(me.x),pz(me.z),4.7,0,TAU);g.fillStyle="#b03b32";g.fill();g.strokeStyle="#fff3d5";g.lineWidth=1.8;g.stroke();
  g.fillStyle="#3b5147";g.textAlign="left";g.font="bold 17px Georgia";g.fillText("N ↑",14,26);

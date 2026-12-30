@@ -6,7 +6,7 @@ function shoreHabitat(m,v){
  m.at(0,0,0);m.material=19;
  const pos=(i,r)=>{const [x,z]=polar(l,i*TAU/192,r);return [x,lakeBed(r),z];};
  for(let i=0;i<192;i++){
-  for(const [a,b] of [[.69,.874],[.874,.998]])m.quad(pos(i,a),pos(i+1,a),pos(i+1,b),pos(i,b),sand);
+  for(const [a,b] of [[0,.40],[.40,.69],[.69,.874],[.874,.998]])m.quad(pos(i,a),pos(i+1,a),pos(i+1,b),pos(i,b),sand);
  }
  for(let i=0;i<(mobile?350:650);i++){
   const a=rnd()*TAU,r=.876+.119*rnd(),[x,z]=polar(l,a,r),y=lakeBed(r);
