@@ -140,7 +140,7 @@ function updateInnHUD(place){
  if(me.guide){const {trail,next}=routeStep(),p=trail[next],angle=Math.atan2(p.x-me.x,me.z-p.z)-cam;
   const arrow=["↑","↗","→","↘","↓","↙","←","↖"][(Math.round(angle/(TAU/8))%8+8)%8];
   $("destination").textContent=arrow+"  "+v[me.guide].label+" · "+Math.round(Math.hypot(me.x-trail.at(-1).x,me.z-trail.at(-1).z))+" m";
- }else $("destination").textContent=ui("Drogowskaz · dom i gospoda");
+ }else $("destination").textContent=ui("Drogowskaz · stoisko i gospoda");
 }
 function setRoomSeat(seated){
  if(seated)releaseMouse();speechLine=null;

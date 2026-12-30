@@ -4,9 +4,9 @@ const hasAuto=()=>life.owned.includes("kombi")||life.owned.includes("4x4");
 const isSUV=()=>life.owned.includes("4x4")&&life.vehicle!=="kombi";
 function freeTrip(){
  const d=newLife();
- Object.assign(d,{free:true,worldScale,openLakes:[0,1,2],owned:Object.keys(stock),vehicle:"4x4",cash:500,tutorial:false,firstBoat:false});
+ Object.assign(d,{free:true,worldScale,openLakes:[0,1,2],owned:Object.keys(stock),vehicle:"4x4",cash:2450,deedsVersion:1,tutorial:false,firstBoat:false});
  Object.assign(d.gear,{boat:"silnik",rod:"glebia",reel:"wicher",line:"mocna",hook:"kuty"});
- Object.assign(d.summer,{card:true,hunger:0,thirst:0,houses:{0:"owned",1:"owned",2:"owned"},feed:99});
+ Object.assign(d.summer,{card:true,hunger:0,thirst:0,houses:{},feed:99});
  return d;
 }
 function refreshFree(){life.energy=100;Object.assign(life.summer,{thirst:0,hunger:0,wet:0,temp:36.7});}
@@ -123,7 +123,7 @@ function tripKey(k){
  if(k==="KeyQ")secondRod();
  else if(k==="KeyF")toggleChair();
  else if(k==="KeyG"&&me.driving&&isSUV())tripAction("low");
- else if(k==="KeyJ")openBook("expedition");
+
  else return false;
  return true;
 }
@@ -160,7 +160,7 @@ function tripBook(html){
  const guide=row(two,tips)+row(L("Kierunek holu","Steering"),L("Trzymaj A lub D zgodnie ze strzałką, przeciwnie do ucieczki ryby. Na telefonie użyj drążka. Zwalniaj kołowrotek przy skokach napięcia.","Hold A or D in the arrow direction, against the fish. Use the joystick on mobile. Ease off when tension rises."))+
  row(L("Podwodny świat","Underwater"),L("Z łodzi obserwuj profil dna i echa ryb w promieniu 8 m. Na mapie włącz izobaty. Co trzecia wypuszczona ryba daje reputację.","View the bottom and echoes within 8 m on a boat. Toggle depth contours on the map. Every third release earns reputation."));
  if(where==="expedition"){
-  html='<section class="tripTitle"><small>NA HACZYKU  /  3.0</small><h3>'+L("Tajemnice Głębin","Secrets of the Deep")+'</h3>'+L(life.free?"Tryb swobodny · osobny zapis, bez głodu, pragnienia i zmęczenia.":"Kariera · postęp i zakupy zapisują się osobno.",life.free?"Free fishing · separate save, no hunger, thirst or fatigue.":"Career · separate progress and purchases.")+'</section>';
+  html='<section class="tripTitle"><small>NA HACZYKU  /  3.2.2</small><h3>'+L("Tajemnice Głębin","Secrets of the Deep")+'</h3>'+L(life.free?"Tryb swobodny · osobny zapis, bez głodu, pragnienia i zmęczenia.":"Kariera · postęp i zakupy zapisują się osobno.",life.free?"Free fishing · separate save, no hunger, thirst or fatigue.":"Career · separate progress and purchases.")+'</section>';
   html+=tripLinks()+row(L("Fotel nad wodą","Fishing chair"),L("F · usiądź lub wstań","F · sit or stand"),btn(me.chair?L("Wstań","Stand up"):L("Usiądź","Sit down"),"chair",me.aboard||me.room||me.driving||me.cycling||!!trophy||["fight","bite"].includes(phase)))+
    row(L("Sygnalizatory brań","Bite alarms"),L("Wędka 1 · dwa sygnały, wędka 2 · trzy","Rod 1 · two beeps, rod 2 · three"),btn(life.bells===false?L("Włącz","Enable"):L("Wycisz","Mute"),"bell"))+
    row(L("Echosonda","Sonar"),L("Automatycznie po wejściu do łodzi","Automatic on board"),btn(life.sonar===false?L("Włącz","Enable"):L("Wyłącz","Disable"),"sonar"));
@@ -170,7 +170,7 @@ function tripBook(html){
   }
   html+=guide+btn(L("Wracaj nad wodę","Back to the lake"),"back",false,"solid");
  }
- if(where==="guide"&&guideTab==="start")html+=guide+row("3.0",L("J · ustawienia wyprawy. F · fotel. Na placu kupisz terenówkę 4×4. C · wsiądź, G · reduktor. Własny domek i pomost znajdziesz na mapie.","J · settings. F · chair. Buy the 4×4 at the square. C · enter, G · low gear. Find your cottage and pier on the map."));
+ if(where==="guide"&&guideTab==="start")html+=guide+row("3.2.2",L("J · ustawienia wyprawy. F · fotel. Na placu kupisz terenówkę 4×4. C · wsiądź, G · reduktor. Kup domek na placu, aby na mapie pojawił się prywatny pomost.","J · settings. F · chair. Buy the 4×4 at the square. C · enter, G · low gear. Find your cottage and pier on the map."));
  if(where==="catch"&&life.fish.includes(latest))html+='<div class="center">'+btn(L("Wypuść do jeziora","Release fish"),"release",false,"solid")+'</div>';
  if(where==="town"||where==="phone"||where==="bag"&&bagTab==="gear"){
   if(life.owned.includes("4x4"))html+=row(L("Terenówka 4×4","Off-road 4×4"),L("C · wsiądź, G · reduktor","C · enter, G · low gear"),btn("4×4","vehicle|4x4",isSUV()||me.driving)+(life.owned.includes("kombi")?btn("Kombi","vehicle|kombi",!isSUV()||me.driving):""));

@@ -32,7 +32,7 @@ for(const lang of ["en","pl"]){
  }
 }
 for(let i=0;i<3;i++){
- setupLake(i);assert.equal(housing(),"owned");
+ setupLake(i);assert.equal(housing(),undefined);openBook("cottage");handle("buyHouse");closeBook();assert.equal(housing(),"owned");
  const g=new Geometry();buildRetreat(g);assert.ok(g.data.length>10000&&g.data.every(Number.isFinite));
  visitRetreat(true);assert.equal(findPlace(),"cottage");
  for(let j=0;j<175;j++){const pos=retreat().at(0,-9.6+j*.1);assert.ok(Number.isFinite(walkHeight(pos.x,pos.z)),"walkway "+i+" "+j);}

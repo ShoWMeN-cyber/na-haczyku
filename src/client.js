@@ -73,7 +73,7 @@ function handle(action){
   if(life.food.tin<1)return;life.food.tin--;life.food.stew++;passTime(5/60);say("Gorąca fasolka jest w plecaku.");
  }else if(op==="cook"&&where==="camp"){
   if(!life.owned.includes("grill")||!life.fish[Number(id)])return;
-  life.fish.splice(Number(id),1);life.food.grilled++;life.counts.oboz=(life.counts.oboz||0)+1;passTime(.25);say("Pieczona ryba jest w plecaku.");
+  life.fish.splice(Number(id),1);life.food.grilled++;life.counts.oboz=(life.counts.oboz||0)+1;passTime(.25);life.lastBBQ={lake:life.lake,until:nowHour()+.5};say("Pieczona ryba jest w plecaku.");
  }else if(op==="sleep"&&where==="sleep"){
   const delta=(Number(id)-life.time+24)%24||24;passTime(delta,true);life.time=Number(id);life.energy=100;save();closeBook();say("Pobudka · "+clockText()+" · "+period(life.time));return;
  }else updated=false;
@@ -114,7 +114,7 @@ function updateHUD(){
  $("location").textContent=ui(lake().region+" · "+weatherAt().name+" · "+location+(life.buzz>=1?" · "+buzzLabel():""));
  const dock=reedHit(me.x,me.z);
  if(dock&&!me.aboard)$("location").textContent=ui(lake().region+" · "+weatherAt().name)+" · "+reedName(dock.site);
- const interactLabels={pier:life.gear.boat?"Wsiądź do łodzi":"Przystań",land:"Przybij do pomostu",home:"Wejdź do domu rybaka",restaurant:"Wejdź do restauracji",camp:"Namioty i ognisko"};
+ const interactLabels={pier:life.gear.boat?"Wsiądź do łodzi":"Przystań",land:"Przybij do pomostu",home:"Podejdź do stoiska rybaka",restaurant:"Wejdź do restauracji",camp:"Namioty i ognisko"};
  for(const door of villageDoors())interactLabels[door.id]=door.label;
  interactLabels.home="Wejdź · "+localInn().home;
  interactLabels.town="Plac · "+villageEvent();
@@ -180,7 +180,8 @@ function endReelPointer(e){
 }
 for(const type of ["pointerup","pointercancel","lostpointercapture"])document.addEventListener(type,endReelPointer,true);
 document.addEventListener("pointerlockchange",()=>{
- if(document.pointerLockElement!==cv){reelPointer=null;release();}
+ if(document.pointerLockElement!==cv){reelPointer=null;charging=null;release();}
+ else if(inMenu||book.open||document.hidden||pointerFree)releaseMouse();
 });
 document.addEventListener("pointerdown",()=>sound.start(),{once:true});
 document.addEventListener("click",e=>{
@@ -205,12 +206,21 @@ function rotateLook(dx,dy,scale){
 function releaseMouse(){
  if(document.pointerLockElement===cv)document.exitPointerLock();
 }
+let pointerFree=false;
+function setFreePointer(enabled){
+ pointerFree=enabled;$("game").classList.toggle("showPointer",enabled);
+ if(enabled){releaseMouse();dragging=null;}
+}
+function lockFailed(){
+ if(!book.open&&!inMenu)say(L("Blokada myszy niedostępna. Przytrzymaj Alt, aby pokazać kursor.","Mouse lock unavailable. Hold Alt to show the cursor."));
+}
+document.addEventListener("pointerlockerror",lockFailed);
 function mouseMode(){
  if(document.pointerLockElement===cv){releaseMouse();return;}
- if(!canLook())return;
+ if(!canLook()||pointerFree)return;
  if(cv.requestPointerLock){
-  try{const p=cv.requestPointerLock();if(p?.catch)p.catch(()=>{});}catch{}
- }
+  try{const p=cv.requestPointerLock();if(p?.catch)p.catch(lockFailed);}catch{lockFailed();}
+ }else lockFailed();
 }
 cv.addEventListener("pointerdown",e=>{
  if(!canLook()||dragging||bareScreen)return;
@@ -224,7 +234,7 @@ cv.addEventListener("pointermove",e=>{
  dragging=[e.clientX,e.clientY,e.pointerId];
 });
 function mouseLook(e){
- if(dragging||e.altKey||e.ctrlKey||!canLook())return;
+ if(dragging||pointerFree||e.altKey||e.ctrlKey||!canLook())return;
  const locked=document.pointerLockElement===cv;
  if(!locked&&(e.target!==cv||e.buttons||e.sourceCapabilities?.firesTouchEvents))return;
  if(Number.isFinite(e.movementX)&&Number.isFinite(e.movementY))rotateLook(e.movementX,e.movementY,locked?.0026:.0043);
@@ -246,19 +256,36 @@ $("pad").addEventListener("lostpointercapture",e=>{if(stick.id===e.pointerId)res
 $("menuKey").onclick=()=>{saveFeedback="";save();showMenu();};
 $("resumeGame").onclick=()=>{sound.start();resumeGame();};
 window.addEventListener("keydown",e=>{
- if(book.open||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.isComposing||e.ctrlKey||e.metaKey)return;
+ if(e.code==="AltLeft"||e.code==="AltRight"){
+  if(!inMenu&&!book.open){e.preventDefault();setFreePointer(true);}
+  return;
+ }
+ if(e.altKey||e.target?.closest?.('textarea,select,[contenteditable="true"],input:not([type="range"])'))return;
+ if(quickPanel(e)||book.open)return;
  if(e.code==="Escape"&&!e.repeat){e.preventDefault();if(inMenu)resumeGame();else{saveFeedback="";save();showMenu();}return;}
  if(inMenu)return;
  if(e.target.matches("input")&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.code))return;
  if(e.code==="Space"&&phase==="idle"&&e.target.closest("button")&&e.target.closest("button")!==$("cast"))return;
  if(["Space","ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.code))e.preventDefault();
  if(e.repeat)return;sound.start();keys.add(e.code);
+ if(releaseTime>=0)return;
+ if(e.shiftKey&&e.code==="KeyO"){toggleMix();return;}
+ if(e.shiftKey&&e.code==="KeyQ"){if(life.spare&&!trophy&&phase!=="fight")handle("unrig");return;}
+ if(e.shiftKey&&e.code==="KeyE"){if(me.aboard)handle("sonar");return;}
+ if(["Minus","Equal","NumpadAdd","NumpadSubtract"].includes(e.code)){
+  if(!$("rangeLabel").hidden&&phase==="idle"){
+   const delta=e.code==="Minus"||e.code==="NumpadSubtract"?-1:1;
+   range=sat(range+delta,5,stat("rod"));updateHUD();
+  }
+  return;
+ }
  if(tripKey(e.code))return;
  if(e.code==="Space")onPrimaryDown(e);
  if(e.code==="KeyE")interact();
  if(e.code==="KeyL")mouseMode();
  if(e.code==="KeyP")takePhoto();
- if(e.code==="KeyT")openBook("phone");
+
  if(e.code==="KeyZ")toggleFloatZoom();if(e.code==="KeyU")twitchLure();
  if(e.code==="KeyI"&&cast){handle("scope");return;}
  if(e.code==="KeyH"&&(zen()||bareScreen||e.shiftKey)){handle("hidehud");return;}
@@ -268,10 +295,10 @@ window.addEventListener("keydown",e=>{
  if(e.code==="BracketLeft"||e.code==="BracketRight")handle("drag|"+(e.code==="BracketLeft"?"−":"+"));
  if(e.code==="KeyR")toggleRod();
  if(e.code==="KeyB")toggleCycle();
- if(e.code==="KeyI")openBook("bag");if(e.code==="KeyM")openBook("map");if(e.code==="KeyH")openBook("guide");
+
 });
-window.addEventListener("keyup",e=>{keys.delete(e.code);if(e.code==="Space"&&reelPointer===null)release();});
-function pauseInput(){charging=null;reelPointer=null;releaseMouse();keys.clear();dragging=null;held=false;resetStick();prev=0;if(started)save();}
+window.addEventListener("keyup",e=>{if(e.code==="AltLeft"||e.code==="AltRight")setFreePointer(false);keys.delete(e.code);if(e.code==="Space"&&reelPointer===null)release();});
+function pauseInput(){setFreePointer(false);charging=null;reelPointer=null;releaseMouse();keys.clear();dragging=null;held=false;resetStick();prev=0;if(started)save();}
 window.addEventListener("blur",pauseInput);document.addEventListener("visibilitychange",pauseInput);window.addEventListener("pagehide",pauseInput);
 let lastMesh=null,sceneTick=-1;
 function loop(now){

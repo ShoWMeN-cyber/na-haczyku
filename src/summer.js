@@ -121,7 +121,8 @@ function lockerPanel(type){
  const s=life.summer,box=locker(type),car=type==="boot";
  let out="";
  if(!car){
-  out+=row(L("Domek nad wodą","Lakeside cottage"),housing()==="owned"?L("Własność","Owned"):sheltered()?Math.ceil(housing()-timeAt())+" h":L("Rzeczy zostają w schowku po wygaśnięciu najmu.","Stored fish remain after the lease expires."),btn(L("Wynajmij","Rent")+" · 35 zł","lease",sheltered()||life.cash<35)+btn(L("Kup","Buy")+" · 650 zł","buyHouse",life.cash<650||housing()==="owned"));
+  out+=row(L("Domek nad wodą","Lakeside cottage"),housing()==="owned"?L("Własność","Owned"):sheltered()?L("Pokój na placu · ","Village room · ")+Math.ceil(housing()-timeAt())+" h":L("Wynajem daje dostęp do pokoju i schowka na placu.","Rent a room and storage in the village."),btn(L("Wynajmij","Rent")+" · 35 zł","lease",sheltered()||life.cash<35)+btn(L("Kup","Buy")+" · 650 zł","buyHouse",life.cash<650||housing()==="owned"));
+  if(housing()!=="owned")out+='<p>'+ui(lake().name)+' · '+L("Po zakupie nad brzegiem pojawią się domek i prywatny pomost. Cena dotyczy tylko tego jeziora.","Buying adds a cabin and a private pier at this lake only.")+'</p>';
   if(box)out+=row(L("Łóżko i piec","Bed and stove"),L("Wysusz ubranie i prześpij się.","Dry your coat and get some sleep."),btn(L("Ogrzej się","Warm up"),"warm")+btn(L("Śpij","Sleep"),"open|sleep"));
  }
  if(box){
@@ -192,7 +193,7 @@ function summerAction(op,id){
  case "warm":if(where==="camp"||where==="cottage"&&sheltered()){passTime(.25);s.temp=36.7;s.wet=0;}break;
  case "buyEstate":if(where==="town"&&!life.owned.includes("kombi")&&pay(stock.kombi[2])){s.parked={...streetCar(),lake:life.lake};life.owned.push("kombi");}break;
  case "lease":if(where==="cottage"&&!sheltered()&&pay(35))s.houses[life.lake]=timeAt()+24;break;
- case "buyHouse":if(where==="cottage"&&housing()!=="owned"&&pay(650)){s.houses[life.lake]="owned";eng.rebuild();}break;
+ case "buyHouse":if(where==="cottage"&&housing()!=="owned"&&pay(650)){s.houses[life.lake]="owned";eng.rebuild();sceneTick=-1;say(L("Domek i prywatny pomost są już na mapie.","Your cabin and private pier are on the map."));}break;
  case "pack":case "unpack":{
   if(!["boot","cottage"].includes(where))return true;
   const box=locker(where);if(!box)return true;

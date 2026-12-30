@@ -75,7 +75,7 @@ function addCountryside(m){
   points.forEach((p,i)=>{
    const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],len=Math.hypot(b.x-a.x,b.z-a.z)||1;
    const edges=[-1,1].map(k=>{const x=p.x-k*(b.z-a.z)*halfWidth/len,z=p.z+k*(b.x-a.x)*halfWidth/len;return [x,landY(x,z)+.13,z];});
-   if(prev)m.quad(prev[0],edges[0],edges[1],prev[1],life.lake===2?0xaa9d82:0xc4b38d);
+   if(prev)groundPath(m,prev[0],edges[0],edges[1],prev[1],life.lake===2?0xaa9d82:0xc4b38d);
    prev=edges;
   });
  }

@@ -200,7 +200,7 @@ function walkHound(m,p,t){
   const x=k*.082,z=(front?-.207:.236)+advance;
   const X=q.x+c*x-s*z,Z=q.z+s*x+c*z;
   const angle=Math.atan2(Z/lake().rz,X/lake().rx),trail=trailPoint(angle);
-  const road=.041*(1-easeWalk((Math.hypot(X-trail.x,Z-trail.z)-.56)/.38));
+  const road=.008*(1-easeWalk((Math.hypot(X-trail.x,Z-trail.z)-.56)/.38));
   const floor=sat(landY(X,Z)+road-y,-.118,.118)+lift-.004;
   const root=front?-.161:.193;
   const bend=front?.072:-.094;

@@ -5,7 +5,7 @@ const reedIslands=[
 const islandEdge=a=>1+.068*Math.sin(3*a)+.057*Math.cos(5*a+.7);
 function lakeWater(x,z,margin=0){
  if(ratio(x,z)>=1-margin/lake().rz)return false;
- if(life.lake===2&&z<=-.77*lake().rz+margin+.9)return false;
+ if(life.lake===2&&z<=damLevel()+margin+damClearance(x))return false;
  if(life.lake!==1)return true;
  return !reedIslands.some(p=>{
   const u=(x-p.x)/(p.rx+margin),v=(z-p.z)/(p.rz+margin);
@@ -86,24 +86,6 @@ function marshScenery(m,rnd){
   }
  }
  lookout(m,reedIslands[2].x,reedIslands[2].z);
-}
-function reservoirDam(m){
- const z=-.77*lake().rz;
- let left=0,right=0;
- while(ratio(left,z)<1.055)left-=.5;
- while(ratio(right,z)<1.055)right+=.5;
- m.at(0,0,0);const span=right-left,mid=(left+right)/2,concrete=0x999b88;
- m.box(mid,-.62,z,span,5.9,1.55,concrete);m.box(mid,5.26,z,span+.35,.23,2.22,0x737765);
- for(let x=left+.25;x<right;x+=2.1){
-  m.pole([x,5.48,z+.83],[x,6.24,z+.83],.036,.036,0x485656,5);
-  if(x+2.1<right)m.pole([x,6.21,z+.83],[x+2.1,6.21,z+.83],.032,.032,0x4f6060,5);
- }
- for(let x=left+1;x<right-1;x+=3.9){
-  m.quad([x-.22,0,z+2.36],[x-.22,5.22,z+.76],[x+.22,5.22,z+.76],[x+.22,0,z+2.36],0x828675);
-  m.tri([x-.22,0,z+.69],[x-.22,5.22,z+.76],[x-.22,0,z+2.36],0x787e71);
- }
- const tower=mid-span*.18;m.box(tower,-.2,z+.5,3.2,8.1,2.75,0x9e9f8e);m.box(tower,7.65,z+.6,3.58,.48,3.1,0x626c66);
- for(let j=-1;j<=1;j++)m.box(tower+j*.86,6.74,z+1.90,.66,.61,.06,0x465b60);
 }
 function storkNest(m,p){
  const x=p.x-7.75,z=p.z-2.1,rnd=seeded(1519);

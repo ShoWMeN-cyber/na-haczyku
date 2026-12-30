@@ -6,12 +6,16 @@ function retreat(){
  const dx=-x/len,dz=-z/len,a=Math.atan2(dx,-dz);
  const at=(u,d)=>({x:x+dx*d-dz*u,z:z+dz*d+dx*u});
  const uv=(X,Z)=>({u:-(X-x)*dz+(Z-z)*dx,d:(X-x)*dx+(Z-z)*dz});
- const p=at(0,-8),y=landY(p.x,p.z)+.49;
+ const p=at(0,-8);
+ let y=landY(p.x,p.z)+.49;
+ for(let u=-3.4;u<=3.41;u+=.4)for(let d=-11.1;d<=-4.9;d+=.3){
+  const pt=at(u,d);y=Math.max(y,landY(pt.x,pt.z)+.22);
+ }
  const deck=d=>lerp(.68,y,sat((1-d)/6));
  const site={x,z,a,at,uv,y,deck};sitesByLake.set(life.lake,site);return site;
 }
 function nearHouse(x,z,pad=0){const {u,d}=retreat().uv(x,z);return Math.abs(u)<3.54+pad&&Math.abs(d+8)<3.52+pad;}
-function inCabin(x,z){const {u,d}=retreat().uv(x,z);return Math.abs(u)<3.02&&d< -4.5&&d> -10.8;}
+function inCabin(x,z){if(housing()!=="owned")return false;const {u,d}=retreat().uv(x,z);return Math.abs(u)<3.02&&d< -4.5&&d> -10.8;}
 function privatePier(x,z,pad=0){
  if(housing()!=="owned")return false;
  const {u,d}=retreat().uv(x,z);
@@ -44,7 +48,7 @@ function buildRetreat(m){
  m.at(p.x,0,p.z,p.a);m.material=2;
  for(let i=0;i<52;i++){
   const d=-5+i*.25,w=d>=5?2.16:1.04;
-  m.box(0,p.deck(d+.125)-.11,-d-.125,w*2,.11,.243,[0xbc8a58,0xb38054,0xad7951][i%3]);
+  board(m,0,-.11,-d-.125,w*2,.11,.243,[0xbc8a58,0xb38054,0xad7951][i%3],(_,Z)=>p.deck(-Z));
  }
  for(const k of [-1,1]){
   for(let i=-5;i<=8;i+=2){
@@ -60,7 +64,10 @@ function buildRetreat(m){
  m.at(p.x,y,p.z,p.a);
  for(let i=0;i<27;i++)m.box(-3.24+i*.249,-.15,8,.244,.15,6,0xb78456);
  for(const k of [-1,1]){
-  for(const z of [5.18,6.65,10.76])m.box(k*3.09,-2,z,.17,4.52,.17,post);
+  for(const z of [5.18,6.65,10.76]){const pt=p.at(k*3.09,-z),base=landY(pt.x,pt.z)-y-.23;
+   m.box(k*3.09,base,z,.17,2.52-base,.17,post);
+   m.material=26;m.box(k*3.09,base-.12,z,.36,-base-.27,.36,0x817d72);m.material=2;
+  }
   m.box(k*3.09,.86,5.91,.1,.085,1.48,post);
   for(let i=0;i<14;i++){
    const h=i*.18,c=i%2?0x9b6242:0xa87048;
@@ -78,7 +85,7 @@ function buildRetreat(m){
   m.material=30;m.box(k*2,.91,6.61,1.35,1.07,.025,0x354854);
   m.material=2;
   for(let i=0;i<7;i++)m.box(k*3.09,.04,5.25+.2*i,.055,.82,.055,trim);
-  m.material=26;m.box(k*3.09,-1.82,5.18,.38,1.63,.37,0x9c937d);
+  m.box(k*3.09,-.29,8,.21,.17,6.08,post);
   m.material=2;
   for(const j of [5.18,6.55])m.pole([k*3.09,1.82,j],[k*2.52,2.48,j],.056,.059,post,8);
   m.material=10;

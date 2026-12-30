@@ -49,14 +49,14 @@ function buildFootpaths(m){
   let edge=null;
   for(let i=0;i<=105;i++){
    const angle=lerp(from,to,i/105),pair=[-.74,.74].map(w=>{const p=trailPoint(angle,w+rand()*.13);return [p.x,p.y+.041,p.z];});
-   if(edge)m.quad(edge[0],pair[0],pair[1],edge[1],0xa89c79,.95+rand()*.072);
+   if(edge)groundPath(m,edge[0],pair[0],pair[1],edge[1],0xa89c79,.95+rand()*.072);
    edge=pair;
   }
  }
  for(const key of ["home","restaurant"]){
   let last=null;for(const p of footRoute(key).slice(14,33)){
    const edge=[-.90,.90].map(dx=>[p.x+dx,landY(p.x+dx,p.z)+.055,p.z]);
-   if(last)m.quad(last[0],edge[0],edge[1],last[1],0xbba985);last=edge;
+   if(last)groundPath(m,last[0],edge[0],edge[1],last[1],0xbba985);last=edge;
   }
  }
  m.material=0;
@@ -98,7 +98,7 @@ function pedestrianRoute(id,t){
  const gait=pivoting?turn:travel/(1.15*r.height);
  const stride=pivoting?.23*Math.sin(Math.PI*turn):easeWalk(Math.min(remaining,local)/.45);
  const wave=pier?easeWalk((local-duration)/.72)*easeWalk((duration+stops[back?1:0]-local-1)/.72):0;
- return {x,z,y:pier?.72:landY(x,z)+.038,a:heading,turn,time:t,pose:Math.cos(TAU*gait)*stride,stopped:local>=duration,gait,stride,wave};
+ return {x,z,y:pier?mainDeck(z):landY(x,z)+.006,a:heading,turn,time:t,pose:Math.cos(TAU*gait)*stride,stopped:local>=duration,gait,stride,wave};
 }
 function stepFoot(phase,stride,k){
  const f=(phase+(k===1?0:.5))%1;

@@ -8,8 +8,8 @@ function seeded(s){return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/
 const period=t=>t<5||t>=21?"noc":t<10?"świt":t<17?"dzień":"wieczór";
 const lakes=[
  {name:"Jezioro Brzozowe",region:"Mazury",feature:"Piaszczysta zatoka i mazurska stanica",rx:49,rz:41,seed:5,phase:.14,water:0x398e91,ground:0x94a367,fish:["ploc","leszcz","karas","wzdrega","ukleja","jaz"]},
- {name:"Jezioro Trzcinowe",region:"Polesie",feature:"Szuwary, wysepki i wieża obserwacyjna",rx:68,rz:33,seed:17,phase:2.2,water:0x6a7952,ground:0x989059,fish:["lin","karp","szczupak","amur","wegorz","krap"]},
- {name:"Jezioro Głębokie",region:"Beskidy",feature:"Skalista dolina z kamienną zaporą",rx:36,rz:66,seed:44,phase:3.45,water:0x255679,ground:0x677951,fish:["okon","sandacz","sum","sieja","sielawa","pstrag"]}
+ {name:"Jezioro Trzcinowe",region:"Polesie",feature:"Wyspy, grążele i sześć kładek wśród szuwarów",rx:68,rz:33,seed:17,phase:2.2,water:0x6a7952,ground:0x989059,fish:["lin","karp","szczupak","amur","wegorz","krap"]},
+ {name:"Jezioro Głębokie",region:"Beskidy",feature:"Świerkowe zbocza, skalne urwiska i zapora z przelewami",rx:36,rz:66,seed:44,phase:3.45,water:0x255679,ground:0x677951,fish:["okon","sandacz","sum","sieja","sielawa","pstrag"]}
 ];
 const worldScale=1.35;
 for(const l of lakes){l.rx*=worldScale;l.rz*=worldScale;}
@@ -22,9 +22,9 @@ const fish={
  sieja:["Sieja",.65,2.7,46,"świt wieczór","robak",.67,0x94aab1],sielawa:["Sielawa",.15,.63,61,"wieczór noc","błystka",.76,0xaab7ca],pstrag:["Pstrąg jeziorowy",.85,4.8,49,"świt dzień","błystka",.55,0xab9771]
 };
 const inns=[
- {name:"Gospoda Pod Wiosłem",sign:"POD WIOSŁEM",home:"Chata u Witka",homeSign:"U WITKA",owner:"Witek",guests:["Halina","Franek"]},
- {name:"Karczma Pod Czaplą",sign:"POD CZAPLĄ",home:"Rybaczówka u Romka",homeSign:"U ROMKA",owner:"Romek",guests:["Irena","Leszek"]},
- {name:"Gospoda u Flisaka",sign:"U FLISAKA",home:"Chata u Staszka",homeSign:"U STASZKA",owner:"Staszek",guests:["Hanka","Józek"]}
+ {name:"Gospoda Pod Wiosłem",sign:"POD WIOSŁEM",home:"Stoisko u Witka",homeSign:"U WITKA",owner:"Witek",guests:["Halina","Franek"]},
+ {name:"Karczma Pod Czaplą",sign:"POD CZAPLĄ",home:"Stoisko u Romka",homeSign:"U ROMKA",owner:"Romek",guests:["Irena","Leszek"]},
+ {name:"Gospoda u Flisaka",sign:"U FLISAKA",home:"Stoisko u Staszka",homeSign:"U STASZKA",owner:"Staszek",guests:["Hanka","Józek"]}
 ];
 const localInn=()=>inns[life.lake];
 const groups={rod:"Wędki",reel:"Kołowrotki",line:"Żyłki",hook:"Haczyki",bait:"Przynęty",coat:"Ubrania",boat:"Łodzie",kit:"Obóz"};
@@ -90,6 +90,15 @@ function readLife(key){
  try{
   const d=JSON.parse(localStorage.getItem(key));
   if(!d||!lakes[d.lake]||!Array.isArray(d.fish)||!Array.isArray(d.owned)||!d.food||!d.gear||!Number.isFinite(d.energy))return null;
+  // In 3.0 every free-mode save started with three automatic deeds.
+  // Exchange only this known legacy bundle for its price, once per save.
+  if(d.free&&!d.deedsVersion){
+   if([0,1,2].every(i=>d.summer?.houses?.[i]==="owned")){
+    d.summer.houses={};d.cash+=1950;
+    if(d.log?.unlocked)delete d.log.unlocked.keys;
+   }
+   d.deedsVersion=1;
+  }
   const base=newLife(),gear={...base.gear,...d.gear};
   if(Object.entries(gear).some(([group,id])=>!(group==="boat"&&id===null)&&stock[id]?.[1]!==group))return null;
   if(![d.time,d.day,d.xp,d.cash].every(Number.isFinite)||d.fish.some(e=>!fish[e?.id]||!Number.isFinite(e.mass)||!Number.isFinite(e.value)))return null;
@@ -132,9 +141,9 @@ function innSite(){
  }
  return innSites.get(life.lake);
 }
-function landY(x,z){
+function groundProfile(x,z){
  const p=innSite(),town=townSite(),apron=sat((Math.max(Math.abs(x-town.x),Math.abs(z-town.z))-17)/7);
- const ground=lerp(town.y,naturalGround(x,z),apron*apron*(3-2*apron)),distance=Math.max(0,Math.abs(x-p.x)-6,p.z-10.7-z,z-p.z-3.7);
+ const ground=lerp(town.y,naturalGround(x,z),apron*apron*(3-2*apron)),distance=Math.max(0,Math.abs(x-p.x)-7.35,p.z-13.2-z,z-p.z-4.1);
  if(distance>=5)return ground;
  const u=distance/5;return lerp(p.y-.38,ground,u*u*(3-2*u));
 }
@@ -142,7 +151,7 @@ function village(){
  const l=lake(),shore=polar(l,Math.PI/2,1)[1],tip=shore-10;
  function place(name,label,angle,r){const [x,z]=polar(l,angle,r);return {name,label,x,z,y:landY(x,z)};}
  const restaurant=innSite();
- return {shore,tip,home:place("home",localInn().home,1.90,1.19),restaurant,town:townSite(),camp:place("camp","Obóz i ognisko",2.24,1.11),pier:{name:"pier",label:"Pomost",x:0,z:tip+1.7,y:.72}};
+ return {shore,tip,home:place("home",localInn().home,1.90,1.19),restaurant,town:townSite(),camp:place("camp","Obóz i ognisko",2.24,life.lake===2?1.165:1.14),pier:{name:"pier",label:"Pomost",x:0,z:tip+1.7,y:.72}};
 }
 function eligibleFish(depth,boat,time=life.time){return lake().fish.filter(id=>fish[id][4].includes(period(time))&&(id!=="sum"||boat&&depth>.52));}
 function innClearing(x,z,v){
@@ -156,7 +165,7 @@ function pickFish(depth,boat,point){
  if(!ids.length)return null;
  const tips=point?[dailyReport(0),dailyReport(1)]:[];
  const spot=point?waterColumn(point):null;
- const weights=ids.map(id=>feedingOdds(id,spot)*(life.summer.method==="spin"?(fish[id][5]==="błystka"?7:.31):life.summer.method==="bottom"?(fish[id][6]>.44?3:.6):1)*Math.exp(-Math.abs(fish[id][6]-depth)*4)*(fish[id][5]===life.gear.bait?4:1)*
+ const weights=ids.map(id=>localHabitat(id,point)*feedingOdds(id,spot)*(life.summer.method==="spin"?(fish[id][5]==="błystka"?7:.31):life.summer.method==="bottom"?(fish[id][6]>.44?3:.6):1)*Math.exp(-Math.abs(fish[id][6]-depth)*4)*(fish[id][5]===life.gear.bait?4:1)*
   (tips.some(t=>t.id===id&&Math.hypot(point.x-t.x,point.z-t.z)<6)?3.5:1));
  let n=Math.random()*weights.reduce((a,b)=>a+b,0);
  return ids.find((_,i)=>(n-=weights[i])<=0)||ids.at(-1);

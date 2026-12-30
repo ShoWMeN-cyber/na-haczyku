@@ -1,0 +1,19 @@
+/* Hide only over the playable surface. Menus and interactive controls retain the pointer. */
+#game:not(.at-menu):not(.at-table):not(.showPointer) #view{cursor:none}
+#game.showPointer #view,#game:has(#book[open]) #view{cursor:default}
+#book::backdrop{cursor:default}
+#controls button{justify-self:end;pointer-events:auto;background:#132b24d9;color:#ffe1a1;padding:8px 10px;border:1px solid #efcd8b66;border-radius:6px;cursor:pointer;font:600 13px system-ui}
+#controls button:hover{background:#345441}
+.keyGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:8px 0 16px}
+#book .keyGrid>*{display:flex;align-items:center;text-align:left;gap:9px;padding:8px 10px;font:550 13px/1.26 system-ui;min-height:40px;background:#374b3210;border-radius:6px;color:#243f33}
+#book .keyGrid button{border:1px solid #364b3525;cursor:pointer}
+#book .keyGrid button:hover,#book .keyGrid button:focus-visible{background:#efd397}
+#book .keyGrid kbd{display:inline-block;flex:none;min-width:26px;text-align:center;padding:5px 6px;background:#244539;color:#fff4d6;opacity:1;border:0;border-radius:4px;font:700 12px monospace}
+@media(max-width:460px){#book .keyGrid:not(.keyLinks){grid-template-columns:1fr}#book .keyGrid>*{padding:7px;gap:6px;font-size:12px}}
+@media(pointer:fine) and (min-width:760px) and (min-height:541px){
+ #game:not(.at-menu) :where(#phone,#tripButton,#shutter,#menuKey,footer nav button)[aria-keyshortcuts]::after{
+  content:attr(aria-keyshortcuts);position:absolute;right:-5px;bottom:-6px;padding:2px 4px;line-height:1;font:bold 11px/1.1 monospace;color:#ffe9b2;background:#1a3028;border:1px solid #e8c67d9c;border-radius:4px;pointer-events:none}
+ #game:not(.at-menu) #menuKey[aria-keyshortcuts]::after{content:"Esc"}
+ #game footer nav button{position:relative}
+ #game:not(.at-menu) footer nav button[aria-keyshortcuts]::after{bottom:auto;right:3px;top:3px;font-size:10px;padding:1px 3px}
+}

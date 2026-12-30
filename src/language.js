@@ -104,8 +104,8 @@ Nowa wyprawa|New trip
 Zamknij|Close
 Język|Language
 Drogowskaz|Signpost
-dom i gospoda|cottage and inn
-Dom rybaka|Fisherman’s cottage
+stoisko i gospoda|stall and inn
+Stoisko rybaka|Fisherman’s stall
 Skład wędkarski|Tackle shop
 Zlecenia rybaka|Fishing jobs
 Obóz nad wodą|Lakeside camp
@@ -122,8 +122,8 @@ Jezioro Brzozowe|Lake Brzozowe
 Jezioro Trzcinowe|Lake Trzcinowe
 Jezioro Głębokie|Lake Głębokie
 Piaszczysta zatoka i mazurska stanica|Sandy bay and a Masurian boathouse
-Szuwary, wysepki i wieża obserwacyjna|Reed beds, small islands and a lookout tower
-Skalista dolina z kamienną zaporą|Rocky valley with a stone dam
+Wyspy, grążele i sześć kładek wśród szuwarów|Islands, lilies and six jetties in the reeds
+Świerkowe zbocza, skalne urwiska i zapora z przelewami|Spruce slopes, crags and a dam with spillways
 świt|dawn
 dzień|daytime
 wieczór|evening
@@ -332,8 +332,8 @@ Wróć do rybaka|Back to the fisherman
 Rybak zapisuje postęp od pierwszego połowu. Po nagrodę zajrzyj do niego osobiście.|The fisherman keeps track from your first catch. Visit him to collect your pay.
 Odebrano|Claimed
 Odbierz|Claim
-Twoja łódź będzie czekać przy prawej burcie pomostu. Po klucze zajdź do domu rybaka.|Your boat will be on the right side of the pier. Visit the fisherman’s cottage to buy one.
-Idź do domu rybaka|Visit the fisherman’s cottage
+Twoja łódź będzie czekać przy prawej burcie pomostu. Po klucze zajdź do stoiska rybaka.|Your boat will be on the right side of the pier. Visit the fisherman’s stall to buy one.
+Idź do stoiska rybaka|Visit the fisherman’s stall
 Wróć do sali|Back to the dining room
 Dziś w gospodzie|Today’s special
 Zamów|Order
@@ -357,7 +357,7 @@ Idź spać|Go to sleep
 Ognisko|Campfire
 Podgrzej puszkę|Heat a tin
 Rozstawiony przy namiocie. Pieczenie trwa 15 minut.|Your grill is set up beside the tent. Cooking takes 15 minutes.
-Składany grill kupisz w domu rybaka za 78 zł.|Buy a folding grill at the fisherman’s cottage for 78 zł.
+Składany grill kupisz na stoisku rybaka za 78 zł.|Buy a folding grill at the fisherman’s stall for 78 zł.
 Idź do rybaka|Visit the fisherman
 Do pieczenia potrzebujesz surowej ryby.|You need a raw fish to use the grill.
 Upiecz rybę|Grill fish
@@ -415,7 +415,7 @@ Za trzy płocie rybak wypłaca 115 zł. Dołóż pieniądze ze sprzedaży połow
 Energia i siła|Energy and strength
 Wiosłowanie i hol męczą. W restauracji kupisz kanapkę, puszkę fasolki lub rybę. Kanapkę zjesz od razu z plecaka. Puszkę podgrzej na ognisku. Do pieczenia ryb kup grill i podejdź do namiotów. Każdy udany połów daje doświadczenie i rozwija siłę.|Rowing and reeling use energy. The inn sells sandwiches, tinned beans and fish. Eat a sandwich from your backpack or heat a tin over the campfire. Buy a grill to cook fish by the tents. Every fish you land builds experience and strength.
 Sen i sąsiedzi|Sleep and neighbours
-W namiocie i w domu rybaka wybierz godzinę pobudki. Inne gatunki żerują o świcie (5–10), w dzień (10–17), wieczorem (17–21) i nocą (21–5). Żaglówki oraz łodzie miejscowych mają własne trasy. Omiń je podczas pływania.|Choose a wake-up time in the tent or cottage. Different fish feed at dawn (05–10), by day (10–17), in the evening (17–21) and at night (21–05). Give way to the sailboats and local anglers on the water.
+W namiocie i na stoisku rybaka wybierz godzinę pobudki. Inne gatunki żerują o świcie (5–10), w dzień (10–17), wieczorem (17–21) i nocą (21–5). Żaglówki oraz łodzie miejscowych mają własne trasy. Omiń je podczas pływania.|Choose a wake-up time in the tent or cottage. Different fish feed at dawn (05–10), by day (10–17), in the evening (17–21) and at night (21–05). Give way to the sailboats and local anglers on the water.
 — chodzenie. Na łodzi W i S sterują prędkością, A i D skręcają.|— walk. In a boat, W and S change speed, A and D steer.
 Ruch myszy lub strzałki|Move the mouse or use the arrow keys
 Przytrzymaj Alt, żeby używać kursora bez obracania widoku. L włącza swobodne rozglądanie się bez granic ekranu, Esc zwalnia kursor.|Hold Alt to move the cursor without turning. Press L for unrestricted mouse look, Esc to release the cursor.
@@ -431,7 +431,7 @@ Na ekranie dotykowym do kierowania postacią lub łodzią służy okrągły drą
 Pogoda i woda|Weather and water
 Obserwuj szuwary, fale i niebo. W trakcie dnia nadciągają chmury, deszcz i mgła. Na Trzcinowym opływaj wysepki, a na Głębokim trzymaj się jeziora przed zaporą.|Watch the reeds, waves and sky. Clouds, showers and fog move in throughout the day. Steer around the islands on Trzcinowe and stay on the lake side of the dam on Głębokie.
 Rower i osada|Cycling and village life
-Składak kosztuje 240 zł w domu rybaka. Wsiadaj i zsiadaj klawiszem B albo przyciskiem roweru. W osadzie od 10:00 działa targ, a o 18:00 na plac wychodzą tancerze.|A folding bike costs 240 zł at the fisherman’s cottage. Press B or tap the bike button to get on or off. The village market opens at 10:00. At 18:00 the dancing begins in the square.
+Składak kosztuje 240 zł na stoisku rybaka. Wsiadaj i zsiadaj klawiszem B albo przyciskiem roweru. W osadzie od 10:00 działa targ, a o 18:00 na plac wychodzą tancerze.|A folding bike costs 240 zł at the fisherman’s stall. Press B or tap the bike button to get on or off. The village market opens at 10:00. At 18:00 the dancing begins in the square.
 Przy stoliku|At the anglers’ table
 Na mapie wybierz gospodę i „Prowadź pieszo”. Idź po złotych śladach do drzwi. W sali zajmij krzesło, wybierz rozmówcę i zapytaj o ryby. Zaznaczone łowisko pojawi się na mapie i na wodzie do końca bieżącej pory żerowania.|Find the inn on the map and select “Show walking route”. Follow the gold markers to the door. Take a seat, pick a local and ask where the fish are biting. A marked spot stays on the map and water until the current feeding period ends.
 Kolejne jeziora|Unlocking lakes
@@ -457,7 +457,7 @@ Pieczona ryba jest w plecaku.|The grilled fish is in your backpack.
 Pobudka|Wake-up
 Wsiądź do łodzi|Board your boat
 Przybij do pomostu|Dock at the pier
-Wejdź do domu rybaka|Enter the fisherman’s cottage
+Podejdź do stoiska rybaka|Enter the fisherman’s stall
 Wejdź do restauracji|Enter the inn
 Namioty i ognisko|Tents and campfire
 Wejdź|Enter

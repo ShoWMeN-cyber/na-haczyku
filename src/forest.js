@@ -80,6 +80,7 @@ function buildForest(v){
   }
  }
  const outskirts=countryside();
+ regionalTrees(canopy);
  // Low saplings break up the bare band underneath the mature tree canopy.
  const fringe=seeded(4362+l.seed);
  for(let i=0;i<[560,240,415][life.lake];i++){
@@ -131,7 +132,7 @@ function canopyShadows(trees,sun,canvas){
   g.fillStyle="#494f4c";g.fill();
  };
  shadeBuilding({x:0,z:v.shore-4.9},1.87,4.96,.68);
- shadeBuilding(v.restaurant,3.8,2.4,3.3);shadeBuilding(v.home,2.65,2.1,3.15);
+ shadeBuilding(v.restaurant,3.8,2.4,3.3);shadeBuilding(v.home,2.42,1.44,2.48);
  if(housing()==="owned"){
   const site=retreat(),p=site.at(0,-8);
   shadeBuilding(p,3.27,3,3.56);

@@ -34,6 +34,27 @@ void main(){roots=vec2(0.);wp=pos;wn=nor;wc=col;mat=floor(col.r*.5);wc.r-=2.*mat
   float id=floor(cell.x)+6.*floor(cell.y);
   if(abs(voice.x-id)<.1)wp.y-=voice.y*.0065*smoothstep(.64,.97,fract(cell.y))*wc.z;
  }
+ if(mode<.5&&mat>44.5&&mat<47.5){
+  if(mat<45.5){
+   float u=wc.r,v=pos.x,advance=u*3.58-clock*(pos.x>6.&&pos.x<10.3?5.55:6.16);
+   float pulse=sin(v*5.7+advance)*.038+.026*sin(v*13.8-advance*1.72)+.013*sin(v*26.7+advance*3.13);
+   wp.y+=pulse*(.26+u);
+   wp.x+=u*(.063*sin(advance+v*3.3)+.039*sin(advance*2.7+v));
+   wp.z+=u*pulse*.95;
+   wp.y-=.11*(1.-wc.b)*u*(.65+.35*sin(19.*v+advance));
+   wp.x+=u*(wc.g-.5)*(1.-wc.b)*(.10*sin(2.4*advance+v)+.03);
+  }else if(mat<46.5){
+   float f=sin(pos.x*8.6+clock*5.1+pos.z*3.5)+.6*sin(pos.x*15.3-clock*6.2-pos.z*9.8);
+   wp.y+=wc.r*(f*.096+.06*sin(clock*11.3+pos.z*17.));
+   wp.z+=.159*sin(pos.x*6.4+clock*3.8)+.128*sin(pos.z*5.2+pos.x*3.3-clock*2.9);
+  }else{
+   float speed=1.46+wc.g*2.20;
+   float age=fract(clock*4.905/speed+wc.r);
+   wp.y+=speed*speed/4.905*age*(1.-age);
+   wp.x+=(wc.r-.5)*age*.78;
+   wp.z+=age*(.28+wc.g*.67);
+  }
+ }
  vec3 p=vec3(wp.x,wp.y*mirror,wp.z)-eye;float d=dot(p,front);gl_Position=vec4(dot(p,rightv)/lens.x,dot(p,upv)/lens.y,d*1.00020-.12,d);}`;
 const skyVS=`attribute vec2 pt;varying vec2 uv;void main(){uv=pt;gl_Position=vec4(pt,0.,1.);}`;
 const roomFS=`precision highp float;varying vec3 wp,wn,wc;varying float mat;uniform vec3 eye;uniform float daylight;
@@ -221,7 +242,7 @@ class Engine{
    gl.disableVertexAttribArray(1);gl.disableVertexAttribArray(2);gl.bindBuffer(gl.ARRAY_BUFFER,this.full);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);
    const u=this.surface.u;gl.useProgram(this.surface.p);basis(u,mirror);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.ambient,ambient);
    const icePos=cast||targetPoint();
-   gl.uniform4f(u.seasonal,0,season(),sat((wetUntil-elapsed)/22),0);
+   gl.uniform1f(u.damZ,life.lake===2?damLevel():0);gl.uniform1f(u.hasGrill,life.owned.includes("grill")?1:0);gl.uniform4f(u.seasonal,0,season(),sat((wetUntil-elapsed)/22),0);
    gl.uniform4f(u.wakes,boat.x,boat.z,Math.abs(boat.speed),life.gear.boat?boat.a:0);
    gl.uniform2f(u.hole,icePos.x,icePos.z);gl.uniform2f(u.resolution,this.width,this.height);
    gl.uniform1i(u.wardrobe,7);gl.uniform1i(u.materials,5);gl.uniform2f(u.actor,me.x,me.z);gl.uniform3f(u.fire,v.camp.x,v.camp.y+.45,v.camp.z);gl.uniform3f(u.square,v.town.x,v.town.y+2.5,v.town.z);gl.uniform4fv(u["footprints[0]"],stepsNearEye);gl.uniform4fv(u["people[0]"],peopleShadow);

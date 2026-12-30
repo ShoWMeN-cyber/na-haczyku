@@ -73,13 +73,13 @@ function reefFloor(){
   const r=seeded(544+life.lake);
   m.material=1;
   const point=(i,j)=>{const x=i*.3,z=j*.3;return [x,.013*Math.sin(5*x+z*2)+.034*Math.cos(z*5+x)*sat(-z)+.16*sat(-z-1.6)*Math.sin(2.2*x+z)+.057*Math.max(0,-z-1),z];};
-  for(let i=-16;i<16;i++)for(let j=-19;j<4;j++)m.quad(point(i,j),point(i,j+1),point(i+1,j+1),point(i+1,j),0xa8976d,.84+.21*r());
+  for(let i=-16;i<16;i++)for(let j=-19;j<4;j++)m.quad(point(i,j),point(i,j+1),point(i+1,j+1),point(i+1,j),[0xa8976d,0x897850,0x82858a][life.lake],.84+.21*r());
   m.material=26;for(let i=0;i<248;i++){
-   const x=r()*4-2,z=r()*3.24-2.84,d=.009+(.063+.15*sat(-z-1))*r()**4;
-   m.oval(...point(x/.3,z/.3),d,d*(.25+.53*r()),d*(.74+.58*r()),[0x777569,0x928563,0xb6ab8e,0x544e3a][i%4],6);
+   const x=r()*4-2,z=r()*3.24-2.84,d=.009+(.063+.15*sat(-z-1))*r()**4*(life.lake===2?1.84:.93);
+   m.oval(...point(x/.3,z/.3),d,d*(.25+.53*r()),d*(.74+.58*r()),(life.lake===2?[0x647881,0x868988,0x999e9c,0x424d50]:[0x777569,0x928563,0xb6ab8e,0x544e3a])[i%4],6);
   }
   m.material=0;
-  for(let i=0;i<54;i++){
+  for(let i=0;i<[54,72,17][life.lake];i++){
    const x=(r()<.5?-1:1)*(.34+r()*1.8),z=-.49-r()*2.5;
    for(let j=0;j<4;j++){
     const height=.16+r()**2*.91,p=r()*6.28;

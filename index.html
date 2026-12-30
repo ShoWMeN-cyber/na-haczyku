@@ -1,4 +1,4 @@
-<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1b302b"><meta name="mobile-web-app-capable" content="yes"><title>Na haczyku 3.0 — Tajemnice Głębin</title><style>#floatView{position:absolute;left:max(22px,env(safe-area-inset-left));top:48%;transform:translateY(-50%);width:clamp(150px,18vw,246px);height:clamp(144px,26vh,210px);background:transparent;padding:0;border:2px solid #fff0c7d9;border-radius:4px;box-shadow:0 3px 20px #1119;display:flex;align-items:flex-end;justify-content:space-between;color:#fff4d7;font-weight:600;letter-spacing:.025em;line-height:1;font-size:13px;touch-action:manipulation}
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1b302b"><meta name="mobile-web-app-capable" content="yes"><title>Na haczyku 3.2.2 — Tajemnice Głębin</title><style>#floatView{position:absolute;left:max(22px,env(safe-area-inset-left));top:48%;transform:translateY(-50%);width:clamp(150px,18vw,246px);height:clamp(144px,26vh,210px);background:transparent;padding:0;border:2px solid #fff0c7d9;border-radius:4px;box-shadow:0 3px 20px #1119;display:flex;align-items:flex-end;justify-content:space-between;color:#fff4d7;font-weight:600;letter-spacing:.025em;line-height:1;font-size:13px;touch-action:manipulation}
 #floatView span,#floatView b{padding:7px;background:#132823d9}
 #floatView.biting{border-color:#ffb558}
 #floatView.biting span{background:#ffb558;color:#1c261b}
@@ -202,6 +202,25 @@ dialog:has(.chart){width:min(830px,96vw)}[hidden]{display:none!important}
  .title h1{font-size:clamp(20px,2.4vw,24px);line-height:1.04}
  .title .emblem{height:40px;width:33px}
 }
+/* Hide only over the playable surface. Menus and interactive controls retain the pointer. */
+#game:not(.at-menu):not(.at-table):not(.showPointer) #view{cursor:none}
+#game.showPointer #view,#game:has(#book[open]) #view{cursor:default}
+#book::backdrop{cursor:default}
+#controls button{justify-self:end;pointer-events:auto;background:#132b24d9;color:#ffe1a1;padding:8px 10px;border:1px solid #efcd8b66;border-radius:6px;cursor:pointer;font:600 13px system-ui}
+#controls button:hover{background:#345441}
+.keyGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:8px 0 16px}
+#book .keyGrid>*{display:flex;align-items:center;text-align:left;gap:9px;padding:8px 10px;font:550 13px/1.26 system-ui;min-height:40px;background:#374b3210;border-radius:6px;color:#243f33}
+#book .keyGrid button{border:1px solid #364b3525;cursor:pointer}
+#book .keyGrid button:hover,#book .keyGrid button:focus-visible{background:#efd397}
+#book .keyGrid kbd{display:inline-block;flex:none;min-width:26px;text-align:center;padding:5px 6px;background:#244539;color:#fff4d6;opacity:1;border:0;border-radius:4px;font:700 12px monospace}
+@media(max-width:460px){#book .keyGrid:not(.keyLinks){grid-template-columns:1fr}#book .keyGrid>*{padding:7px;gap:6px;font-size:12px}}
+@media(pointer:fine) and (min-width:760px) and (min-height:541px){
+ #game:not(.at-menu) :where(#phone,#tripButton,#shutter,#menuKey,footer nav button)[aria-keyshortcuts]::after{
+  content:attr(aria-keyshortcuts);position:absolute;right:-5px;bottom:-6px;padding:2px 4px;line-height:1;font:bold 11px/1.1 monospace;color:#ffe9b2;background:#1a3028;border:1px solid #e8c67d9c;border-radius:4px;pointer-events:none}
+ #game:not(.at-menu) #menuKey[aria-keyshortcuts]::after{content:"Esc"}
+ #game footer nav button{position:relative}
+ #game:not(.at-menu) footer nav button[aria-keyshortcuts]::after{bottom:auto;right:3px;top:3px;font-size:10px;padding:1px 3px}
+}
 #game #frontMenu #deepLink{display:inline-flex;align-items:center;justify-content:center;gap:12px;border:1px solid #ffdc9861;background:#0e2722b8;border-radius:32px;padding:10px 19px;font:650 13px system-ui;letter-spacing:.045em;color:#ffe4ad;order:3;margin-top:21px}
 #game #frontMenu #deepLink:hover{background:#285549}
 #game #frontMenu .lodgeTools{order:4}
@@ -352,14 +371,14 @@ dialog:has(.chart){width:min(830px,96vw)}[hidden]{display:none!important}
 <main id="game" class="at-menu">
 <canvas id="view" aria-label="Jezioro w 3D" tabindex="-1"></canvas>
 <header><div class="title"><div class="emblem" aria-hidden="true"><i class="hookmark"></i></div><div><small>NA HACZYKU</small><h1 id="lake">Jezioro Brzozowe</h1></div></div><div class="readings"><b id="clock">07:20</b><span id="cash">25 zł</span><button id="sound" title="Dźwięk" aria-label="Wycisz dźwięk">♪</button></div></header>
-<button id="menuKey" aria-label="Otwórz menu gry">☰ <span>Menu</span></button>
+<button id="menuKey" aria-keyshortcuts="Escape" aria-label="Otwórz menu gry">☰ <span>Menu</span></button>
 <button id="shutter" data-do="photo" aria-keyshortcuts="P" aria-label="Zrób zdjęcie" title="Zrób zdjęcie (P)"><i></i></button>
 <button id="phone" data-menu="phone" title="Telefon" aria-label="Telefon" aria-keyshortcuts="T"><i></i></button>
-<button id="tripButton" data-menu="expedition" title="Ustawienia wyprawy" aria-keyshortcuts="J">3.0</button>
+<button id="tripButton" data-menu="expedition" title="Ustawienia wyprawy" aria-keyshortcuts="J">3.2.2</button>
 <canvas id="echo" width="360" height="216" hidden aria-label="Echosonda"></canvas>
 <div id="diveTag" hidden></div><div id="lakePulse" hidden></div>
 <button id="unhide" data-do="hidehud" hidden aria-label="Pokaż interfejs">◉</button>
-<div id="reserveTools"><button id="scope" data-do="scope" hidden>Pod wodą</button><button id="spareRod" data-do="spare" hidden></button><button id="foldRod" data-do="unrig" hidden aria-label="Zwiń drugą wędkę">×</button></div>
+<div id="reserveTools"><button id="scope" aria-keyshortcuts="I" data-do="scope" hidden>Pod wodą</button><button id="spareRod" aria-keyshortcuts="Q" data-do="spare" hidden></button><button id="foldRod" aria-keyshortcuts="Shift+Q" data-do="unrig" hidden aria-label="Zwiń drugą wędkę">×</button></div>
 <div id="location"></div>
 <button id="destination" data-menu="map" hidden></button>
 <button id="ride" data-do="cycle" hidden>Wsiądź na składak</button>
@@ -368,15 +387,15 @@ dialog:has(.chart){width:min(830px,96vw)}[hidden]{display:none!important}
 <div id="nearTalk" hidden></div>
 <div id="notice" role="status" hidden></div>
 <aside id="lesson" hidden><button id="dismiss" aria-label="Ukryj wskazówkę">×</button><b id="lessonTitle"></b><p id="lessonText"></p></aside>
-<footer><nav><button data-menu="map"><span>⌖</span>Mapa</button><button data-menu="bag"><span>▤</span>Plecak</button><button data-menu="guide"><span>?</span>Poradnik</button></nav>
+<footer><nav><button data-menu="map" aria-keyshortcuts="M"><span>⌖</span>Mapa</button><button data-menu="bag" aria-keyshortcuts="I"><span>▤</span>Plecak</button><button data-menu="guide" aria-keyshortcuts="H"><span>?</span>Poradnik</button></nav>
 <section id="actions"><div id="fightInfo" hidden><b id="fishStatus"></b><div class="tension"><i id="zone"></i><u id="pin"></u></div><div id="hookGauge" hidden><i id="hookPin"></i></div><small id="fightProgress"></small></div>
 <div id="powerBar" hidden><span></span><i></i></div>
 <div id="scoopBar" hidden><span></span><i></i></div>
 <label id="dragBar" hidden><span>Hamulec</span><input id="dragSet" type="range" min="10" max="90" step="5" aria-label="Hamulec"><b id="dragValue"></b></label>
 <button id="twitch" data-do="twitch" hidden><span>Podciągnij</span><kbd>U</kbd></button><button id="lowGear" data-do="low" hidden></button><button id="specialAction" hidden></button>
-<button id="toggleRod" data-do="rod" aria-keyshortcuts="R"><span>Schowaj wędkę</span><kbd>R</kbd></button><button id="interact" hidden></button><div id="roomActions" hidden><button data-do="atBar">Karta dań</button><button data-do="exitInn">Wyjdź na taras</button></div><button id="cast"><b>Zarzuć wędkę</b><kbd>SPACJA</kbd></button>
-<label id="rangeLabel"><span id="rangeText">14 m</span><input id="range" type="range" min="5" max="20" value="14" aria-label="Odległość rzutu"><button type="button" id="baitBtn">Robak</button></label></section>
-<div id="controls"><span><kbd>W A S D</kbd> ruch</span><span><kbd>↔</kbd> lub ruch myszy</span></div></footer>
+<button id="toggleRod" data-do="rod" aria-keyshortcuts="R"><span>Schowaj wędkę</span><kbd>R</kbd></button><button id="interact" aria-keyshortcuts="E" hidden></button><div id="roomActions" hidden><button data-do="atBar">Karta dań</button><button data-do="exitInn">Wyjdź na taras</button></div><button id="cast"><b>Zarzuć wędkę</b><kbd>SPACJA</kbd></button>
+<label id="rangeLabel"><span id="rangeText">14 m</span><input id="range" type="range" min="5" max="20" value="14" aria-label="Odległość rzutu"><button type="button" id="baitBtn" aria-keyshortcuts="1">Robak</button></label></section>
+<div id="controls"><button type="button" data-menu="shortcuts" aria-keyshortcuts="K"><kbd>K</kbd> Skróty</button><span><kbd>W A S D</kbd> ruch</span><span><kbd>↔</kbd> lub ruch myszy</span></div></footer>
 <div id="pad" aria-label="Drążek ruchu" role="group"><span id="stick"></span></div>
 <section id="tableTalk" aria-label="Rozmowa przy stoliku" hidden></section>
 <section id="frontMenu" aria-label="Menu główne" hidden>
@@ -395,7 +414,7 @@ dialog:has(.chart){width:min(830px,96vw)}[hidden]{display:none!important}
   <div class="lodgeTools"><button data-menu="saves"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M4 3h12l5 5v13H3V3ZM8 3v6h8V3M7 21v-8h10v8"/></svg><span>Zapisy</span></button><button data-menu="records"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M2 12Q10 1 18 10l4-3v10l-4-3Q10 23 2 12ZM9 6l3-3 3 4M8 7q4 5 0 10"/><circle cx="6.4" cy="11.5" r=".7"/></svg><span>Dziennik</span></button><button data-menu="awards"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M6 3h12v4q0 8-6 8T6 7Zm0 2H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v5m-5 1h10"/></svg><span>Odznaki</span><small id="menuAwards" hidden></small></button><button data-menu="guide"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v15"/></svg><span>Poradnik</span></button><button data-menu="mix"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg><span>Dźwięk</span></button></div>
   <button data-menu="fresh" id="newGame" hidden>Nowa wyprawa</button>
  </div>
- <div class="lodgeBottom"><span id="todayGoal"></span><span>V 3.0</span></div>
+ <div class="lodgeBottom"><span id="todayGoal"></span><span>V 3.2.2</span></div>
 </section>
 <dialog id="book" aria-labelledby="bookTitle"><div class="bookHead"><div><small id="bookKicker"></small><h2 id="bookTitle"></h2></div><button id="close" aria-label="Zamknij">×</button></div><article id="content"></article></dialog>
 <div id="error" hidden></div></main><script>"use strict";
@@ -408,8 +427,8 @@ function seeded(s){return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/
 const period=t=>t<5||t>=21?"noc":t<10?"świt":t<17?"dzień":"wieczór";
 const lakes=[
  {name:"Jezioro Brzozowe",region:"Mazury",feature:"Piaszczysta zatoka i mazurska stanica",rx:49,rz:41,seed:5,phase:.14,water:0x398e91,ground:0x94a367,fish:["ploc","leszcz","karas","wzdrega","ukleja","jaz"]},
- {name:"Jezioro Trzcinowe",region:"Polesie",feature:"Szuwary, wysepki i wieża obserwacyjna",rx:68,rz:33,seed:17,phase:2.2,water:0x6a7952,ground:0x989059,fish:["lin","karp","szczupak","amur","wegorz","krap"]},
- {name:"Jezioro Głębokie",region:"Beskidy",feature:"Skalista dolina z kamienną zaporą",rx:36,rz:66,seed:44,phase:3.45,water:0x255679,ground:0x677951,fish:["okon","sandacz","sum","sieja","sielawa","pstrag"]}
+ {name:"Jezioro Trzcinowe",region:"Polesie",feature:"Wyspy, grążele i sześć kładek wśród szuwarów",rx:68,rz:33,seed:17,phase:2.2,water:0x6a7952,ground:0x989059,fish:["lin","karp","szczupak","amur","wegorz","krap"]},
+ {name:"Jezioro Głębokie",region:"Beskidy",feature:"Świerkowe zbocza, skalne urwiska i zapora z przelewami",rx:36,rz:66,seed:44,phase:3.45,water:0x255679,ground:0x677951,fish:["okon","sandacz","sum","sieja","sielawa","pstrag"]}
 ];
 const worldScale=1.35;
 for(const l of lakes){l.rx*=worldScale;l.rz*=worldScale;}
@@ -422,9 +441,9 @@ const fish={
  sieja:["Sieja",.65,2.7,46,"świt wieczór","robak",.67,0x94aab1],sielawa:["Sielawa",.15,.63,61,"wieczór noc","błystka",.76,0xaab7ca],pstrag:["Pstrąg jeziorowy",.85,4.8,49,"świt dzień","błystka",.55,0xab9771]
 };
 const inns=[
- {name:"Gospoda Pod Wiosłem",sign:"POD WIOSŁEM",home:"Chata u Witka",homeSign:"U WITKA",owner:"Witek",guests:["Halina","Franek"]},
- {name:"Karczma Pod Czaplą",sign:"POD CZAPLĄ",home:"Rybaczówka u Romka",homeSign:"U ROMKA",owner:"Romek",guests:["Irena","Leszek"]},
- {name:"Gospoda u Flisaka",sign:"U FLISAKA",home:"Chata u Staszka",homeSign:"U STASZKA",owner:"Staszek",guests:["Hanka","Józek"]}
+ {name:"Gospoda Pod Wiosłem",sign:"POD WIOSŁEM",home:"Stoisko u Witka",homeSign:"U WITKA",owner:"Witek",guests:["Halina","Franek"]},
+ {name:"Karczma Pod Czaplą",sign:"POD CZAPLĄ",home:"Stoisko u Romka",homeSign:"U ROMKA",owner:"Romek",guests:["Irena","Leszek"]},
+ {name:"Gospoda u Flisaka",sign:"U FLISAKA",home:"Stoisko u Staszka",homeSign:"U STASZKA",owner:"Staszek",guests:["Hanka","Józek"]}
 ];
 const localInn=()=>inns[life.lake];
 const groups={rod:"Wędki",reel:"Kołowrotki",line:"Żyłki",hook:"Haczyki",bait:"Przynęty",coat:"Ubrania",boat:"Łodzie",kit:"Obóz"};
@@ -490,6 +509,15 @@ function readLife(key){
  try{
   const d=JSON.parse(localStorage.getItem(key));
   if(!d||!lakes[d.lake]||!Array.isArray(d.fish)||!Array.isArray(d.owned)||!d.food||!d.gear||!Number.isFinite(d.energy))return null;
+  // In 3.0 every free-mode save started with three automatic deeds.
+  // Exchange only this known legacy bundle for its price, once per save.
+  if(d.free&&!d.deedsVersion){
+   if([0,1,2].every(i=>d.summer?.houses?.[i]==="owned")){
+    d.summer.houses={};d.cash+=1950;
+    if(d.log?.unlocked)delete d.log.unlocked.keys;
+   }
+   d.deedsVersion=1;
+  }
   const base=newLife(),gear={...base.gear,...d.gear};
   if(Object.entries(gear).some(([group,id])=>!(group==="boat"&&id===null)&&stock[id]?.[1]!==group))return null;
   if(![d.time,d.day,d.xp,d.cash].every(Number.isFinite)||d.fish.some(e=>!fish[e?.id]||!Number.isFinite(e.mass)||!Number.isFinite(e.value)))return null;
@@ -532,9 +560,9 @@ function innSite(){
  }
  return innSites.get(life.lake);
 }
-function landY(x,z){
+function groundProfile(x,z){
  const p=innSite(),town=townSite(),apron=sat((Math.max(Math.abs(x-town.x),Math.abs(z-town.z))-17)/7);
- const ground=lerp(town.y,naturalGround(x,z),apron*apron*(3-2*apron)),distance=Math.max(0,Math.abs(x-p.x)-6,p.z-10.7-z,z-p.z-3.7);
+ const ground=lerp(town.y,naturalGround(x,z),apron*apron*(3-2*apron)),distance=Math.max(0,Math.abs(x-p.x)-7.35,p.z-13.2-z,z-p.z-4.1);
  if(distance>=5)return ground;
  const u=distance/5;return lerp(p.y-.38,ground,u*u*(3-2*u));
 }
@@ -542,7 +570,7 @@ function village(){
  const l=lake(),shore=polar(l,Math.PI/2,1)[1],tip=shore-10;
  function place(name,label,angle,r){const [x,z]=polar(l,angle,r);return {name,label,x,z,y:landY(x,z)};}
  const restaurant=innSite();
- return {shore,tip,home:place("home",localInn().home,1.90,1.19),restaurant,town:townSite(),camp:place("camp","Obóz i ognisko",2.24,1.11),pier:{name:"pier",label:"Pomost",x:0,z:tip+1.7,y:.72}};
+ return {shore,tip,home:place("home",localInn().home,1.90,1.19),restaurant,town:townSite(),camp:place("camp","Obóz i ognisko",2.24,life.lake===2?1.165:1.14),pier:{name:"pier",label:"Pomost",x:0,z:tip+1.7,y:.72}};
 }
 function eligibleFish(depth,boat,time=life.time){return lake().fish.filter(id=>fish[id][4].includes(period(time))&&(id!=="sum"||boat&&depth>.52));}
 function innClearing(x,z,v){
@@ -556,7 +584,7 @@ function pickFish(depth,boat,point){
  if(!ids.length)return null;
  const tips=point?[dailyReport(0),dailyReport(1)]:[];
  const spot=point?waterColumn(point):null;
- const weights=ids.map(id=>feedingOdds(id,spot)*(life.summer.method==="spin"?(fish[id][5]==="błystka"?7:.31):life.summer.method==="bottom"?(fish[id][6]>.44?3:.6):1)*Math.exp(-Math.abs(fish[id][6]-depth)*4)*(fish[id][5]===life.gear.bait?4:1)*
+ const weights=ids.map(id=>localHabitat(id,point)*feedingOdds(id,spot)*(life.summer.method==="spin"?(fish[id][5]==="błystka"?7:.31):life.summer.method==="bottom"?(fish[id][6]>.44?3:.6):1)*Math.exp(-Math.abs(fish[id][6]-depth)*4)*(fish[id][5]===life.gear.bait?4:1)*
   (tips.some(t=>t.id===id&&Math.hypot(point.x-t.x,point.z-t.z)<6)?3.5:1));
  let n=Math.random()*weights.reduce((a,b)=>a+b,0);
  return ids.find((_,i)=>(n-=weights[i])<=0)||ids.at(-1);
@@ -669,8 +697,8 @@ Nowa wyprawa|New trip
 Zamknij|Close
 Język|Language
 Drogowskaz|Signpost
-dom i gospoda|cottage and inn
-Dom rybaka|Fisherman’s cottage
+stoisko i gospoda|stall and inn
+Stoisko rybaka|Fisherman’s stall
 Skład wędkarski|Tackle shop
 Zlecenia rybaka|Fishing jobs
 Obóz nad wodą|Lakeside camp
@@ -687,8 +715,8 @@ Jezioro Brzozowe|Lake Brzozowe
 Jezioro Trzcinowe|Lake Trzcinowe
 Jezioro Głębokie|Lake Głębokie
 Piaszczysta zatoka i mazurska stanica|Sandy bay and a Masurian boathouse
-Szuwary, wysepki i wieża obserwacyjna|Reed beds, small islands and a lookout tower
-Skalista dolina z kamienną zaporą|Rocky valley with a stone dam
+Wyspy, grążele i sześć kładek wśród szuwarów|Islands, lilies and six jetties in the reeds
+Świerkowe zbocza, skalne urwiska i zapora z przelewami|Spruce slopes, crags and a dam with spillways
 świt|dawn
 dzień|daytime
 wieczór|evening
@@ -897,8 +925,8 @@ Wróć do rybaka|Back to the fisherman
 Rybak zapisuje postęp od pierwszego połowu. Po nagrodę zajrzyj do niego osobiście.|The fisherman keeps track from your first catch. Visit him to collect your pay.
 Odebrano|Claimed
 Odbierz|Claim
-Twoja łódź będzie czekać przy prawej burcie pomostu. Po klucze zajdź do domu rybaka.|Your boat will be on the right side of the pier. Visit the fisherman’s cottage to buy one.
-Idź do domu rybaka|Visit the fisherman’s cottage
+Twoja łódź będzie czekać przy prawej burcie pomostu. Po klucze zajdź do stoiska rybaka.|Your boat will be on the right side of the pier. Visit the fisherman’s stall to buy one.
+Idź do stoiska rybaka|Visit the fisherman’s stall
 Wróć do sali|Back to the dining room
 Dziś w gospodzie|Today’s special
 Zamów|Order
@@ -922,7 +950,7 @@ Idź spać|Go to sleep
 Ognisko|Campfire
 Podgrzej puszkę|Heat a tin
 Rozstawiony przy namiocie. Pieczenie trwa 15 minut.|Your grill is set up beside the tent. Cooking takes 15 minutes.
-Składany grill kupisz w domu rybaka za 78 zł.|Buy a folding grill at the fisherman’s cottage for 78 zł.
+Składany grill kupisz na stoisku rybaka za 78 zł.|Buy a folding grill at the fisherman’s stall for 78 zł.
 Idź do rybaka|Visit the fisherman
 Do pieczenia potrzebujesz surowej ryby.|You need a raw fish to use the grill.
 Upiecz rybę|Grill fish
@@ -980,7 +1008,7 @@ Za trzy płocie rybak wypłaca 115 zł. Dołóż pieniądze ze sprzedaży połow
 Energia i siła|Energy and strength
 Wiosłowanie i hol męczą. W restauracji kupisz kanapkę, puszkę fasolki lub rybę. Kanapkę zjesz od razu z plecaka. Puszkę podgrzej na ognisku. Do pieczenia ryb kup grill i podejdź do namiotów. Każdy udany połów daje doświadczenie i rozwija siłę.|Rowing and reeling use energy. The inn sells sandwiches, tinned beans and fish. Eat a sandwich from your backpack or heat a tin over the campfire. Buy a grill to cook fish by the tents. Every fish you land builds experience and strength.
 Sen i sąsiedzi|Sleep and neighbours
-W namiocie i w domu rybaka wybierz godzinę pobudki. Inne gatunki żerują o świcie (5–10), w dzień (10–17), wieczorem (17–21) i nocą (21–5). Żaglówki oraz łodzie miejscowych mają własne trasy. Omiń je podczas pływania.|Choose a wake-up time in the tent or cottage. Different fish feed at dawn (05–10), by day (10–17), in the evening (17–21) and at night (21–05). Give way to the sailboats and local anglers on the water.
+W namiocie i na stoisku rybaka wybierz godzinę pobudki. Inne gatunki żerują o świcie (5–10), w dzień (10–17), wieczorem (17–21) i nocą (21–5). Żaglówki oraz łodzie miejscowych mają własne trasy. Omiń je podczas pływania.|Choose a wake-up time in the tent or cottage. Different fish feed at dawn (05–10), by day (10–17), in the evening (17–21) and at night (21–05). Give way to the sailboats and local anglers on the water.
 — chodzenie. Na łodzi W i S sterują prędkością, A i D skręcają.|— walk. In a boat, W and S change speed, A and D steer.
 Ruch myszy lub strzałki|Move the mouse or use the arrow keys
 Przytrzymaj Alt, żeby używać kursora bez obracania widoku. L włącza swobodne rozglądanie się bez granic ekranu, Esc zwalnia kursor.|Hold Alt to move the cursor without turning. Press L for unrestricted mouse look, Esc to release the cursor.
@@ -996,7 +1024,7 @@ Na ekranie dotykowym do kierowania postacią lub łodzią służy okrągły drą
 Pogoda i woda|Weather and water
 Obserwuj szuwary, fale i niebo. W trakcie dnia nadciągają chmury, deszcz i mgła. Na Trzcinowym opływaj wysepki, a na Głębokim trzymaj się jeziora przed zaporą.|Watch the reeds, waves and sky. Clouds, showers and fog move in throughout the day. Steer around the islands on Trzcinowe and stay on the lake side of the dam on Głębokie.
 Rower i osada|Cycling and village life
-Składak kosztuje 240 zł w domu rybaka. Wsiadaj i zsiadaj klawiszem B albo przyciskiem roweru. W osadzie od 10:00 działa targ, a o 18:00 na plac wychodzą tancerze.|A folding bike costs 240 zł at the fisherman’s cottage. Press B or tap the bike button to get on or off. The village market opens at 10:00. At 18:00 the dancing begins in the square.
+Składak kosztuje 240 zł na stoisku rybaka. Wsiadaj i zsiadaj klawiszem B albo przyciskiem roweru. W osadzie od 10:00 działa targ, a o 18:00 na plac wychodzą tancerze.|A folding bike costs 240 zł at the fisherman’s stall. Press B or tap the bike button to get on or off. The village market opens at 10:00. At 18:00 the dancing begins in the square.
 Przy stoliku|At the anglers’ table
 Na mapie wybierz gospodę i „Prowadź pieszo”. Idź po złotych śladach do drzwi. W sali zajmij krzesło, wybierz rozmówcę i zapytaj o ryby. Zaznaczone łowisko pojawi się na mapie i na wodzie do końca bieżącej pory żerowania.|Find the inn on the map and select “Show walking route”. Follow the gold markers to the door. Take a seat, pick a local and ask where the fish are biting. A marked spot stays on the map and water until the current feeding period ends.
 Kolejne jeziora|Unlocking lakes
@@ -1022,7 +1050,7 @@ Pieczona ryba jest w plecaku.|The grilled fish is in your backpack.
 Pobudka|Wake-up
 Wsiądź do łodzi|Board your boat
 Przybij do pomostu|Dock at the pier
-Wejdź do domu rybaka|Enter the fisherman’s cottage
+Podejdź do stoiska rybaka|Enter the fisherman’s stall
 Wejdź do restauracji|Enter the inn
 Namioty i ognisko|Tents and campfire
 Wejdź|Enter
@@ -1154,7 +1182,7 @@ function addCountryside(m){
   points.forEach((p,i)=>{
    const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],len=Math.hypot(b.x-a.x,b.z-a.z)||1;
    const edges=[-1,1].map(k=>{const x=p.x-k*(b.z-a.z)*halfWidth/len,z=p.z+k*(b.x-a.x)*halfWidth/len;return [x,landY(x,z)+.13,z];});
-   if(prev)m.quad(prev[0],edges[0],edges[1],prev[1],life.lake===2?0xaa9d82:0xc4b38d);
+   if(prev)groundPath(m,prev[0],edges[0],edges[1],prev[1],life.lake===2?0xaa9d82:0xc4b38d);
    prev=edges;
   });
  }
@@ -1211,7 +1239,7 @@ const reedIslands=[
 const islandEdge=a=>1+.068*Math.sin(3*a)+.057*Math.cos(5*a+.7);
 function lakeWater(x,z,margin=0){
  if(ratio(x,z)>=1-margin/lake().rz)return false;
- if(life.lake===2&&z<=-.77*lake().rz+margin+.9)return false;
+ if(life.lake===2&&z<=damLevel()+margin+damClearance(x))return false;
  if(life.lake!==1)return true;
  return !reedIslands.some(p=>{
   const u=(x-p.x)/(p.rx+margin),v=(z-p.z)/(p.rz+margin);
@@ -1293,24 +1321,6 @@ function marshScenery(m,rnd){
  }
  lookout(m,reedIslands[2].x,reedIslands[2].z);
 }
-function reservoirDam(m){
- const z=-.77*lake().rz;
- let left=0,right=0;
- while(ratio(left,z)<1.055)left-=.5;
- while(ratio(right,z)<1.055)right+=.5;
- m.at(0,0,0);const span=right-left,mid=(left+right)/2,concrete=0x999b88;
- m.box(mid,-.62,z,span,5.9,1.55,concrete);m.box(mid,5.26,z,span+.35,.23,2.22,0x737765);
- for(let x=left+.25;x<right;x+=2.1){
-  m.pole([x,5.48,z+.83],[x,6.24,z+.83],.036,.036,0x485656,5);
-  if(x+2.1<right)m.pole([x,6.21,z+.83],[x+2.1,6.21,z+.83],.032,.032,0x4f6060,5);
- }
- for(let x=left+1;x<right-1;x+=3.9){
-  m.quad([x-.22,0,z+2.36],[x-.22,5.22,z+.76],[x+.22,5.22,z+.76],[x+.22,0,z+2.36],0x828675);
-  m.tri([x-.22,0,z+.69],[x-.22,5.22,z+.76],[x-.22,0,z+2.36],0x787e71);
- }
- const tower=mid-span*.18;m.box(tower,-.2,z+.5,3.2,8.1,2.75,0x9e9f8e);m.box(tower,7.65,z+.6,3.58,.48,3.1,0x626c66);
- for(let j=-1;j<=1;j++)m.box(tower+j*.86,6.74,z+1.90,.66,.61,.06,0x465b60);
-}
 function storkNest(m,p){
  const x=p.x-7.75,z=p.z-2.1,rnd=seeded(1519);
  m.at(x,landY(x,z)-.09,z,-.48);m.pole([0,0,0],[0,5.17,0],.133,.103,0x8c816a,8);
@@ -1337,19 +1347,442 @@ function addLandmarks(m){
  m.at(0,0,0);
 }
 
+// Distances in metres, measured downstream from the centre of the dam crest.
+const damLevel=()=>-.77*lake().rz;
+const gates=[
+ {x:3.7,head:1.75,reach:2.20,depth:.43},
+ {x:8.1,head:2.03,reach:2.83,depth:.66},
+ {x:12.5,head:1.64,reach:1.98,depth:.35}
+];
+const damClearance=x=>Math.abs(x-8.1)<8.6?5.15:2.05;
+function reservoirDam(m){
+ const z=damLevel();
+ let left=0,right=0;
+ while(ratio(left,z)<1.07)left-=.5;
+ while(ratio(right,z)<1.07)right+=.5;
+ const span=right-left,mid=(right+left)*.5,tower=mid-span*.18;
+ const concrete=43,metal=44,iron=0x465053,rail=0x788381,deep=0x192224,cap=0xb0afa1;
+ const box=(x,y,d,w,h,b,c,material=metal)=>{m.material=material;m.box(x,y,d,w,h,b,c);
+  if(y>.01)m.quad([x-w/2,y,d-b/2],[x+w/2,y,d-b/2],[x+w/2,y,d+b/2],[x-w/2,y,d+b/2],c,.64);};
+ const pipe=(a,b,r,c=rail)=>{m.material=metal;m.pole(a,b,r,r,c,6);};
+ m.at(0,0,z);m.wind=0;
+ // Recesses have real reveals, shaded thresholds and separate gate guides.
+ box(mid,-.8,-.52,span,6.03,1.52,0x939287,concrete);
+ for(const [a,b] of [[left,1.5],[14.7,right]]){
+  const n=Math.ceil((b-a)/4.3),step=(b-a)/n;
+  for(let i=0;i<n;i++){
+   const x=a+(i+.5)*step;
+   box(x,-.64,.52,step-.018,5.91,.54,[0xa4a293,0x979789,0x9d9c90][i%3],concrete);
+   box(x,.09,1.02,step-.02,.34,.68,0x686b5c,concrete);
+   if(i===n-1)continue;
+   const X=x+step*.5;
+   // Tapered, closed buttresses with a chamfer rather than a single triangle.
+   const ring=(y,w,d)=>[[-w,.76],[w,.76],[w,d-.092],[w-.08,d],[-w+.08,d],[-w,d-.092]].map(([u,t])=>[X+u,y,t]);
+   const base=ring(-.32,.56,2.24),top=ring(5.14,.28,1.12);
+   for(let j=1;j<=5;j++){const k=(j+1)%6;m.quad(base[j],top[j],top[k],base[k],j===3?0x918f80:0x858678);}
+   box(X,4.90,.94,.71,.24,.63,0x848577,concrete);
+   box(X,4.79,1.02,.16,.12,.43,0x3f4540);
+  }
+ }
+ box(mid,5.08,.04,span+.16,.32,2.29,cap,concrete);
+ box(mid,4.97,1.07,span,.13,.19,0x54554b,concrete);
+ box(mid,5.34,1.18,span,.087,.07,0x575955);
+ const railing=(a,b,d,y)=>{
+  const n=Math.ceil((b-a)/1.92);
+  for(const h of [.49,1.03])box((a+b)*.5,y+h,d,b-a,.046,.048,rail);
+  for(let i=0;i<=n;i++){
+   const x=lerp(a,b,i/n);
+   box(x,y,d,.047,1.06,.051,iron);box(x,y,d,.143,.06,.14,iron);
+  }
+ };
+ railing(left,right,-.96,5.4);railing(left,tower-1.74,1.03,5.4);
+ railing(tower+1.74,1.34,1.03,5.4);railing(14.86,right,1.03,5.4);
+ // Access tower, windows with steel mullions, drip flashing and an inspection gallery.
+ box(tower,-.24,.58,3.8,6,2.82,0x969586,concrete);
+ box(tower,5.71,.56,4.06,2.48,3.12,0xb6b39e,concrete);
+ box(tower,8.12,.56,4.58,.22,3.62,0x454947);
+ box(tower,8.33,.56,4.47,.085,3.52,0x858577);
+ box(tower,6.33,2.14,3.42,1.35,.17,iron);
+ for(let i=-2;i<=2;i++)box(tower+.667*i,6.41,2.23,.586,1.17,.064,0x24414c,30);
+ box(tower,7.23,2.29,3.4,.046,.06,iron);
+ box(tower,6.27,2.2,3.69,.105,.35,0x696d65);
+ for(const s of [-1,1]){
+  box(tower+s*2.045,6.34,.6,.095,1.32,2.45,iron);
+  for(const a of [-1,0,1])box(tower+s*2.106,6.43,.6+.79*a,.05,1.12,.71,0x2d464b,30);
+  box(tower+1.62*s,-.2,2,.34,5.75,.41,0x77796d,concrete);
+ }
+ box(tower,5.43,2.02,4.56,.25,1.65,0x606a66);
+ railing(tower-2.23,tower+2.23,2.78,5.68);
+ pipe([tower-.82,8.37,0],[tower-.82,10.36,0],.035);
+ for(let i=0;i<4;i++){
+  const x=1.5+i*4.4;
+  box(x,-.52,1.08,.96,5.96,1.8,0x99978c,concrete);
+  box(x,.01,1.95,.72,4.86,.19,0x919285,concrete);
+  box(x,4.96,1.23,1.17,.48,2.08,cap,concrete);
+  for(const s of [-1,1])box(x+.5*s,.22,1.24,.1,4.8,.22,iron);
+  // Rounded downstream face and stained splash apron between outlets.
+  const ledge=(u,q)=>[x+u*(.4-.15*q),1.79-1.67*q,1.96+q*1.52];
+  m.material=concrete;
+  m.quad(ledge(-1,0),ledge(-1,1),ledge(1,1),ledge(1,0),0x837f73);
+  for(const a of [-1,1])m.quad(ledge(a,0),ledge(a,1),[x+a*.25,-.17,3.48],[x+a*.4,-.17,1.96],0x77776b);
+  box(x,-.29,3.43,.5,.415,.12,0x676959,concrete);
+  if(i===0||i===3){
+   box(x,.18,2.058,.29,4.55,.055,0xe3e0c3);
+   for(let j=0;j<45;j++)box(x-.023,.215+j*.1,2.095,j%5?.102:.223,.043,.027,j%10?0x2f3736:0xb44026);
+  }
+ }
+ for(const {x,head,depth} of gates){
+  const lip=head-depth;
+  box(x,-.28,.65,3.46,5.34,.92,0x101b1f);
+  box(x,lip-.29,1.11,3.4,.29,.72,0x414640,concrete);
+  box(x,head,.99,3.34,4.98-head,.51,0x354849);
+  for(let j=0;j<5;j++){
+   const y=lerp(head+.03,4.84,j/4);
+   box(x,y,1.33,3.29,.135,.25,0x536363);
+   box(x,y-.05,1.448,3.28,.055,.036,deep);
+  }
+  for(const s of [-1,1])for(const w of [.48,1.34]){
+   box(x+s*w,head,1.285,.103,5-head,.17,0x556566);
+   for(let j=0;j<5;j++)box(x+s*w-.008,lerp(head+.064,4.89,j/4),1.48,.054,.064,.036,0x8c968d);
+  }
+  box(x,head-.034,1.28,3.27,.065,.37,deep);
+  // Individual gate actuators, drive rods, gearbox and walkable service bridge.
+  const ochre=0xb28b47;
+  box(x,5.02,1.57,3.32,.14,1.22,iron);
+  for(const s of [-1,1]){
+   const X=x+1.33*s;
+   box(X,5.14,1.57,.156,1.87,.21,ochre);
+   box(X,5.14,1.57,.33,.15,.37,iron);
+   box(x+.76*s,4.65,1.388,.17,.23,.36,iron);
+   pipe([x+.76*s,4.62,1.527],[x+.76*s,7.22,1.527],.051,0x91928c);
+   pipe([X,6.31,1.56],[X-s*.57,6.94,1.56],.061,ochre);
+   box(x+.76*s,7.04,1.53,.39,.31,.52,iron);
+   box(x+.76*s,7.34,1.53,.43,.056,.55,0x798486);
+  }
+  box(x,6.92,1.57,3.04,.18,.37,ochre);
+  box(x,7.11,1.54,.56,.42,.52,0x54605c);
+  pipe([x-1.03,7.21,1.54],[x+1.03,7.21,1.54],.053);
+  box(x,5.16,2.127,3.38,.13,.06,0x6a6655);
+  railing(x-1.69,x+1.69,2.13,5.16);
+ }
+ // Access ladder, hoops, service conduit and expansion couplings.
+ for(const s of [-1,1])box(16.12+s*.28,.23,1.07,.043,5.95,.06,iron);
+ for(let j=0;j<20;j++)box(16.12,.36+.286*j,1.08,.572,.045,.045,rail);
+ for(const [a,b] of [[left,tower-1.94],[tower+1.94,.97],[15.2,right]]){
+  pipe([a,4.58,1.38],[b,4.58,1.38],.09,0x635f4d);
+  for(let x=a+.6;x<b;x+=2.72)box(x,4.45,1.11,.075,.26,.7,iron);
+ }
+ m.at(0,0,0);m.material=0;
+}
+// A jet leaves the sill horizontally. The vertical component follows g*t²/2.
+// Parameter t is flight time divided by time to the lake, not distance along the arc.
+function gateProfile(g,u,t,face){
+ const h=g.head-(face?0:g.depth);
+ const duration=Math.sqrt(2*g.head/9.81),speed=g.reach/duration;
+ const spread=1.49+.15*t*t;
+ return [g.x+spread*u,h-4.905*(duration*t)**2,1.22+speed*duration*t];
+}
+let dischargeMesh;
+function buildDischarge(){
+ const m=new Geometry(),rnd=seeded(7085);
+ for(const gate of gates){
+  const {x,reach}=gate;
+  const vertex=(p,n,id,a,b,c)=>m.data.push(...p,...n,2*id+a,b,c);
+  const surface=(W,H,fn,id)=>{
+   const rows=Array.from({length:H+1},(_,j)=>Array.from({length:W+1},(_,i)=>fn(i/W,j/H)));
+   for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+    const a=rows[j][i],b=rows[j][i+1],c=rows[j+1][i+1],d=rows[j+1][i];
+    const n=norm(cross(sub(d[0],a[0]),sub(b[0],a[0])));
+    for(const [p,u,v,w] of [a,d,c,a,c,b])vertex(p,n,id,u,v,w);
+   }
+  };
+  for(const face of [0,1])surface(18,13,(u,v)=>[gateProfile(gate,2*u-1,v*1.08,face),v*1.08,u,face],45);
+  for(const u of [0,1])surface(1,13,(f,v)=>[gateProfile(gate,2*u-1,v*1.08,f),v*1.08,u,f],45);
+  // A low crest rolls up at impact. Its edges vanish below the water plane.
+  const strike=1.22+reach;
+  surface(24,12,(u,v)=>{
+   const width=2*u-1,along=2*v-1,peak=Math.max(0,1-width**4-along*along);
+   return [[x+2.07*width,(.19+gate.depth*.28)*peak-.096,strike+.12+1.14*along],peak,u,v];
+  },46);
+  // Small backlit droplets belong to the impact zone only.
+  for(let i=0;i<143;i++){
+   const a=rnd(),b=rnd(),s=.006+.013*rnd()**3,X=x+(rnd()-.5)*3.29,z=strike+rnd()*.66-.21;
+   for(const [dx,y] of [[-s,0],[s,0],[0,s*2.7]])vertex([X+dx,y,z],[0,1,0],47,a,b,.5);
+  }
+ }
+ m.data=new Float32Array(m.data);return m;
+}
+function spillway(m,t){
+ if(life.lake!==2||isIce())return;
+ dischargeMesh??=buildDischarge();
+ m.instance(dischargeMesh,0,0,damLevel(),0);
+}
+
+// Continuous low roar and fine spray. The listener turns with the first-person camera.
+function mixDischarge(ctx,bus,now,quiet){
+ const dx=8.1-me.x,dz=damLevel()+3.72-me.z,dist=Math.hypot(dx,dz);
+ const active=life.lake===2&&!isIce()&&!me.room&&!inMenu&&!document.hidden&&sound.enabled;
+ const weight=active?sat(1-dist/54)**2:0;
+ if(!weight&&!sound.discharge)return;
+ if(!sound.discharge){
+  const source=ctx.createBufferSource(),bed=ctx.createBuffer(2,Math.floor(ctx.sampleRate*1.93),ctx.sampleRate);
+  const rand=seeded(6882);
+  for(let i=0;i<2;i++){
+   const data=bed.getChannelData(i);
+   for(let j=0;j<data.length;j++)data[j]=rand()*2-1;
+  }
+  source.buffer=bed;source.loop=true;
+  const pan=ctx.createStereoPanner?.();
+  if(pan)pan.connect(bus);
+  const layer=(hz,q)=>{
+   const f=ctx.createBiquadFilter(),g=ctx.createGain();
+   f.type="bandpass";f.frequency.value=hz;f.Q.value=q;
+   source.connect(f);f.connect(g);g.gain.value=0;g.connect(pan||bus);return g.gain;
+  };
+  sound.discharge={source,pan,rumble:layer(236,.57),spray:layer(2250,.86)};
+  source.start();
+ }
+ const {source,pan,rumble,spray}=sound.discharge;
+ if(pan)pan.pan.setTargetAtTime(.68*(dx*Math.cos(cam)+dz*Math.sin(cam))/Math.max(dist,1),now,.18);
+ rumble.setTargetAtTime(.89*weight*quiet*(1+.05*Math.sin(now*1.71)),now,.28);
+ spray.setTargetAtTime(.26*weight**1.5*quiet*(1+.088*Math.sin(now*2.7+.9)),now,.2);
+ if(!weight){source.stop(now+1.4);sound.discharge=null;}
+}
+
+// The same site defines the visual habitat, map legend and local feeding preference.
+const bankProfiles=[[],[
+ ["Zatoka grążeli","Yellow lily bay","lin","srebrzysty"],
+ ["Olszowy przesmyk","Alder narrows","karp","lin"],
+ ["Rozlewisko","Floodplain","amur","tolpyga"],
+ ["Cypel czapli","Heron point","szczupak","krap"],
+ ["Pod wieżą","Lookout channel","szczupak","lin"],
+ ["Wierzbowa kosa","Willow spit","karp","wegorz"]
+],[
+ ["Zatoka potoku","Stream bay","pstrag","klen"],
+ ["Żwirowa plaża","Gravel beach","okon","jelec"],
+ ["Pod urwiskiem","Cliff face","sandacz","mietus"],
+ ["Świerkowy stok","Spruce slope","sieja","pstrag"],
+ ["Przelew zapory","Spillway","sandacz","brzana"],
+ ["Kamienna grań","Stone ridge","pstrag","okon"]
+]];
+function bankHint(site){
+ if(!life.lake)return "";
+ const [, ,a,b]=bankProfiles[life.lake][site.i];
+ return ui(fish[a][0])+" · "+ui(fish[b][0])+" · ";
+}
+function localHabitat(id,p){
+ if(!life.lake||!p)return 1;
+ let boost=0;
+ for(const site of reedDocks()){
+  if(!bankProfiles[life.lake][site.i].includes(id,2))continue;
+  const x=p.x-site.x,z=p.z-site.z;
+  const dis=Math.hypot((x*site.dx+z*site.dz-site.end-10)*.59,z*site.dx-x*site.dz);
+  boost=Math.max(boost,sat(1-dis/9));
+ }
+ return 1+boost*2.7;
+}
+function fishMarket(m,p){
+ const cloth=[0x366866,0x646e39,0x784533][life.lake];
+ m.at(p.x,p.y,p.z);m.material=3;
+ for(const k of [-1,1])for(const x of [-2.27,2.27])m.pole([x,-1,1.22*k],[x,2.46+.23*k,1.22*k],.072,.065,0x745235,7);
+ for(let i=0;i<14;i++){
+  const x=-2.59+i*.37,c=i%2?0xefe3b8:cloth;
+  m.material=15;m.quad([x,2.24,-1.54],[x,2.79,1.56],[x+.37,2.79,1.56],[x+.37,2.24,-1.54],c);
+  m.quad([x,2.24,-1.54],[x+.37,2.24,-1.54],[x+.37,2.07,-1.54],[x,2.07,-1.54],c);
+ }
+ m.material=2;woodenSign(m,localInn().homeSign,1.96,-1.59,.066);
+ for(let j=0;j<6;j++)m.box(0,-.18+j*.181,-1.02,4.35,.17,.69,0x865538+j*0x040505);
+ m.box(0,.92,-1.02,4.59,.1,.86,0xd1ae75);
+ for(let i=-1;i<=1;i++){
+  m.box(i*1.25,1.02,-1,.99,.09,.63,0x624533);
+  for(const k of [-1,1])m.box(i*1.25,1.06,-1+.32*k,1.04,.156,.036,0xc79962);
+  for(let j=0;j<5;j++){
+   const x=i*1.25+(j-2)*.185;
+   m.material=26;m.oval(x,1.16,-1,.072,.077,.226,i===1?0x8da0a0:0xc2b99b,7);
+   m.tri([x,1.17,-.82],[x-.075,1.19,-.69],[x+.075,1.19,-.69],0x726953);m.material=2;
+  }
+ }
+ for(let j=0;j<4;j++)m.pole([1.62+j*.15,-.28,.6],[1.23+j*.35,2.53,.39],.035,.007,0x473825);
+ m.at(0,0,0);m.material=0;
+}
+function regionalTrees(canopy){
+ if(!life.lake)return;
+ const rnd=seeded(lake().seed*401),marsh=life.lake===1;
+ // Irregular clumps leave gaps between birches and the longer lines of conifers.
+ for(let i=0;i<(marsh?76:94);i++){
+  const a=TAU*(i+rnd())/(marsh?76:94),r=1.09+rnd()**1.6*(marsh?.55:.75);
+  const [x,z]=polar(lake(),a,r);
+  for(let j=0;j<5;j++){
+   const X=x+8*(rnd()-.5),Z=z+6*(rnd()-.5),h=(.39+rnd()*.69)*(marsh?9:15);
+   if(ratio(X,Z)<1.07||inTownClearing(X,Z)||innClearing(X,Z,v)||nearHouse(X,Z,4)||reedHit(X,Z,3.8)||
+      [v.home,v.camp,v.pier].some(p=>Math.hypot(X-p.x,Z-p.z)<10)||Math.abs(X)<6&&Z>v.tip)continue;
+   canopy(X,landY(X,Z)-h*.105,Z,(marsh?4:0)+j%4,h*(marsh?.99:.62),h,.72+.26*rnd(),i%2);
+  }
+ }
+ if(marsh)for(const p of reedIslands){
+  if(p===reedIslands[2])continue;
+  for(let j=-1;j<=1;j++){
+   const h=(j?2.54:4.7)+rnd()*1.14;
+   canopy(p.x+j*1.89,.13,p.z+j*.45,4+(j+3)%4,h*1.02,h,.86+.13*rnd(),j===1);
+  }
+ }
+}
+function lilyFan(m,x,z,s,angle,bloom){
+ m.at(x,.026,z,angle);m.material=20;
+ const R=i=>[s*Math.cos(i*.496),s*.055*Math.sin(i*1.6),s*.88*Math.sin(i*.496)];
+ for(let i=0;i<12;i++)m.tri([0,.006,0],R(i),R(i+1),i%3?0x698739:0x819747);
+ if(!bloom)return;
+ m.material=0;
+ for(let k=0;k<2;k++)for(let j=0;j<7;j++){
+  const a=j*TAU/7+k*.43,tip=[Math.cos(a)*(.091-.045*k),.076+.037*k,Math.sin(a)*(.091-.045*k)];
+  const side=b=>[Math.cos(a+b)*.046,.043,Math.sin(a+b)*.046];
+  m.quad([0,.012,0],side(-.46),tip,side(.46),k?0xffdc64:0xfff4ce);
+ }
+ m.oval(0,.073,0,.022,.035,.022,0xd89925,6);
+}
+function marshBanks(m,r){
+ const patches=[[-4.8,v.tip-1.6],[5.3,v.tip-4.1],[-6,v.tip-9.2]];
+ for(const p of reedIslands){
+  for(let i=0;i<9;i++){
+   const a=i*TAU/9;
+   patches.push([p.x+(p.rx+1.4)*Math.cos(a),p.z+(p.rz+1.42)*Math.sin(a)]);
+  }
+ }
+ for(const p of reedDocks())for(const k of [-1,1]){
+  const q=p.at(p.end+1.35,3.15*k);patches.push([q.x,q.z]);
+ }
+ for(const [x,z] of patches)for(let k=0;k<11;k++){
+  const X=x+3.1*(r()-.5),Z=z+2.2*(r()-.5);
+  if(fishingWater(X,Z,.22))lilyFan(m,X,Z,.117+.157*r(),TAU*r(),k%7===0);
+ }
+ // Sedges form broken arcs around the bays, not walls across the casting lanes.
+ for(let i=0;i<66;i++){
+  const a=r()*TAU,[x,z]=polar(lake(),a,.963);
+  if(z>v.tip-3&&Math.abs(x)<8||reedHit(x,z,4)||privatePier(x,z,4))continue;
+  for(let j=0;j<12;j++){
+   const X=x+3*(r()-.5),Z=z+2*(r()-.5);
+   if(!lakeWater(X,Z))continue;
+   m.at(X,-.12,Z,r()*TAU);m.material=20;m.wind=.61;
+   const h=.82+r()*.96;
+   for(let k=0;k<4;k++){
+    const u=.18*Math.cos(1.57*k),w=.18*Math.sin(1.57*k);
+    m.tri([-.037,0,0],[.037,0,.016],[u,h*(.58+r()*.41),w],k%2?0x889543:0x617438);
+   }
+   m.wind=0;
+   if(j%3===0){m.pole([0,0,0],[.026,h,0],.014,.009,0x838348,4);m.pole([.023,h-.21,0],[.026,h,0],.032,.024,0x704627,5);}
+  }
+ }
+ m.at(6,.36,-15,.1);m.material=2;
+ for(let i=0;i<11;i++)m.box((i-5)*.24,3.863,0,.23,.053,2.75,0x9e774f);
+ for(const side of [-1,1]){
+  for(let j=-3;j<=3;j++)m.pole([j*.305,4.86,side*1.14],[j*.305,6.03,side*1.14],.032,.031,0x815e38,5);
+  m.box(0,5.98,side*1.15,2.88,.18,.18,0x512f25);
+  m.box(side*1.16,5.98,0,.18,.18,2.88,0x674733);
+ }
+}
+function granite(m,x,y,z,w,h,d,a,shade){
+ m.at(x,y,z,a);m.material=26;
+ const point=(i,r,b)=>{
+  const t=i*TAU/7;
+  return [w*(Math.cos(t)*r+.16*b),h*(b+.13*Math.cos(t+1)*b),d*(Math.sin(t)*r-.16*b)];
+ };
+ for(let i=0;i<7;i++){
+  const p=point(i,1,0),q=point(i+1,1,0),u=point(i,.81,.61),v=point(i+1,.81,.61),j=point(i,.57,.97),k=point(i+1,.57,.97);
+  m.quad(p,u,v,q,shade,.67+.07*(i%3));m.quad(u,j,k,v,shade,.86+.05*(i%3));
+  m.tri(j,k,[w*.08,h*1.04,0],shade,1.08);
+ }
+}
+let cliffs;
+function escarpment(){
+ if(cliffs)return cliffs;
+ cliffs=[];
+ const rng=seeded(109785);
+ for(let i=0;i<131;i++){
+  const a=2.74+i*.026,[x,z]=polar(lake(),a,1.23+.085*rng());
+  if(nearHouse(x,z,9)||reedHit(x,z,6)||inTownClearing(x,z)||Math.sin(7*a+.5)<-.22)continue;
+  const h=5+4*rng()+6*sat(Math.sin(a*7-.4)),s=3.12+2.25*rng();
+  cliffs.push({x,z,a,h,s,y:landY(x,z)-2.08});
+ }
+ return cliffs;
+}
+function cliffHit(x,z){
+ if(life.lake!==2||ratio(x,z)<1.101||ratio(x,z)>1.48)return false;
+ return escarpment().some(p=>(p.x-x)**2+(p.z-z)**2<(p.s*.95)**2);
+}
+function mountainBanks(m,r){
+ const tones=[0x69757b,0x818c8e,0x798486,0x9c9b8e,0x6a726a];
+ for(let i=0;i<134;i++){
+  const a=i/134*TAU,[x,z]=polar(lake(),a,1.026);
+  if(z>lake().rz*.49||reedHit(x,z,3.8)||nearHouse(x,z,6))continue;
+  const scale=(.65+r()*1.23)*(.8+.39*Math.sin(a*7));
+  for(let j=0;j<3;j++){
+   const [X,Z]=polar(lake(),a+.023*j,1.014+.009*j);
+   if(reedHit(X,Z,2.4)||privatePier(X,Z,3))continue;
+   const s=scale*(.44+r()*.73);
+   granite(m,X,-.33,Z,s,s*(.63+r()*.59)+.43,s*.76,a+.4*r(),tones[(i+j)%5]);
+  }
+ }
+ for(const dock of reedDocks())for(const k of [-1,1])for(let i=0;i<12;i++){
+  const p=dock.at(-3+r()*4,k*(1.85+1.85*r())),s=.18+.69*r()**2;
+  granite(m,p.x,landY(p.x,p.z)-.13,p.z,s,s*.85+.14,s*.89,r()*TAU,tones[i%5]);
+ }
+ // The high outcrops sit above the shoreline footpath.
+ for(const {x,z,y,a,h,s} of escarpment()){
+  const tone=tones[Math.floor(5*r())],angle=a+r()*1.28;
+  granite(m,x,y,z,s,h*.78,s*.86,angle,tone);
+  granite(m,x+.48*Math.cos(a),y+h*.41,z+.48*Math.sin(a),s*.87,h*.61,s*.78,angle+.35,tone);
+  granite(m,x-2.02*Math.cos(a),y-1.42,z-2.02*Math.sin(a),s*.82,h*.64,s*.74,angle-.18,0x687778);
+ }
+}
+function regionalBanks(m){
+ if(!life.lake)return;
+ const r=seeded(700+lake().seed);
+ if(life.lake===1)marshBanks(m,r);else mountainBanks(m,r);
+ for(const p of reedDocks()){
+  m.at(p.x,0,p.z,p.a);m.material=2;
+  // A little painted enamel plate and handrail at the bank end of the boards.
+  const h=p.deck(0);
+  for(const k of [-1,1]){
+   for(const d of [0,1.58])m.pole([k*.61,h-.12,-d],[k*.61,h+.75,-d],.044,.045,0x684a34,6);
+   m.pole([k*.61,h+.74,.02],[k*.61,h+.74,-1.62],.053,.053,0xb28352,7);
+  }
+  m.material=6;m.box(-.61,h+.48,.063,.34,.25,.036,life.lake===1?0x305845:0x255069);
+  for(let i=0;i<=p.i;i++)m.box(-.61+(i-p.i*.5)*.045,h+.54,.084,.023,.129,.007,0xf6d8a0);
+ }
+ m.at(0,0,0);m.material=0;m.wind=0;
+}
+function bankChart(g,px,pz,scale){
+ if(!life.lake)return;
+ g.save();g.textAlign="center";g.font="bold 13px system-ui";
+ if(life.lake===1){
+  for(const p of reedIslands){
+   if(p===reedIslands[2])continue;
+   g.fillStyle="#4a7150";
+   for(let j=-1;j<=1;j++){g.beginPath();g.arc(px(p.x+j*1.94),pz(p.z+.47*j),Math.min(7,scale*1.38),0,TAU);g.fill();}
+  }
+  const x=px(6),z=pz(-15);
+  g.fillStyle="#473e29";g.fillRect(x-4,z-5,8,11);g.fillText(L("Wieża","Tower"),x,z-10);
+ }else{
+  const z=pz(-.77*lake().rz);
+  g.fillStyle="#234859";g.fillText(L("Zapora","Dam"),px(6),z-10);
+  for(const x of [3.7,8.1,12.5]){g.fillStyle="#fcf5dd";g.fillRect(px(x)-2,z,4,5);}
+ }
+ g.restore();
+}
+
 // Positive run is measured from the shoreline towards open water.
 const reedSites=new Map();
 function reedDocks(){
  if(!reedSites.has(life.lake)){
-  const angles=[[.62,2.77,4.14,5.92],[.32,1.81,3.21,4.38],[.53,1.28,3.54,5.97]][life.lake];
+  const angles=[[.62,2.77,4.14,5.92],[.32,1.81,3.21,4.38,4.62,5.57],[.53,1.28,3.54,5.97,3.90,5.38]][life.lake];
   reedSites.set(life.lake,angles.map((angle,i)=>{
    const [x,z]=polar(lake(),angle,1),len=Math.hypot(x,z),dx=-x/len,dz=-z/len;
-   const a=Math.atan2(dx,-dz),end=[4.08,4.35,3.64,4.44][i];
-   const start=-Math.min(3.55,len*.059),stand=landY(x+start*dx,z+start*dz)+.04;
+   const a=Math.atan2(dx,-dz),end=[4.08,4.35,3.64,4.44,4.75,4.91][i];
+   const start=-Math.min(3.55,len*.059),stand=Math.max(...[-.6,0,.6].map(u=>landY(x+start*dx-u*dz,z+start*dz+u*dx)))+.018;
    const level=Math.max(.46,stand+.07);
    const at=(d,u=0)=>({x:x+d*dx-u*dz,z:z+d*dz+u*dx});
-   const deck=d=>lerp(stand,level,sat((d-start)/-start));
-   const width=d=>d>end-1.42?[1.02,.94,.87,1.10][i]:.602;
+   const deck=(d,u=0)=>lerp(stand,level,sat((d-start)/-start))+sat(1-(d-start)/1.57)*(landY(x+start*dx-u*dz,z+start*dz+u*dx)+.017-stand);
+   const width=d=>d>end-1.42?[1.02,.94,.87,1.10,1.38,1.56][i]:.602;
    return {i,x,z,a,dx,dz,end,start,at,deck,width,id:"reed"+i};
   }));
  }
@@ -1358,13 +1791,14 @@ function reedDocks(){
 function reedHit(x,z,pad=0){
  for(const site of reedDocks()){
   const dx=x-site.x,dz=z-site.z;
-  if(Math.abs(dx)>6+pad||Math.abs(dz)>6+pad)continue;
+  if(Math.abs(dx)>7+pad||Math.abs(dz)>7+pad)continue;
   const d=dx*site.dx+dz*site.dz,u=dz*site.dx-dx*site.dz;
   if(d>=site.start-pad&&d<=site.end+pad&&Math.abs(u)<site.width(d)+pad)return {site,d,u};
  }
  return null;
 }
 function reedName(p){
+ if(life.lake)return L(...bankProfiles[life.lake][p.i].slice(0,2));
  return L(["Zakole","Pod olchą","Cichy kąt","Szuwary"][p.i],["The bend","Alder bank","Quiet corner","The reeds"][p.i]);
 }
 function visitDock(site){
@@ -1390,9 +1824,10 @@ function makeReedDocks(m){
    const d=start+(j+.5)*spacing,r=width(d),y=deck(d)+rand()*.009;
    const old=[0x937557,0xb18a61,0x836950,0xad977a,0x8f785f][Math.floor(rand()*5)];
    const mid=rand()*.046-.023;
-   m.box(mid,y-.069,-d,r*2+rand()*.075,.069,spacing-.011-rand()*.013,old);
-   for(const k of [-1,1])m.pole([k*.422,y,-d],[k*.422,y+.005,-d],.013,.011,0x434341,6);
+   board(m,mid,y-.069,-d,r*2+rand()*.075,.069,spacing-.011-rand()*.013,old,(X,Z)=>deck(-Z,X)-deck(d));
+   for(const k of [-1,1]){const nail=y+deck(d,k*.422)-deck(d);m.pole([k*.422,nail,-d],[k*.422,nail+.005,-d],.013,.011,0x434341,6);}
   }
+  for(const k of [-1,1])for(const d of [start+.37,-.35]){const u=k*.46,foot=p.at(d,u);m.pole([u,landY(foot.x,foot.z)-.48,-d],[u,deck(d,u)-.052,-d],.078,.07,0x624734,7);}
   for(const d of [.35,end-1.28,end-.15]){
    for(const k of [-1,1]){
     const x=(width(d)-.065)*k,h=deck(d)+.12+rand()*.25;
@@ -1409,7 +1844,7 @@ function makeReedDocks(m){
    m.pole([x,.11,-end+.27],[x,deck(end)-.12,-end+1.12],.049,.045,0x745638,6);
    // Clumps leave a free lane down the planks and off the casting end.
    m.material=20;
-   for(let j=0;j<90;j++){
+   for(let j=0;j<(life.lake===2?14:90);j++){
     const d=-.52+rand()*(end+.92),u=k*(width(d)+.29+rand()**1.5*1.86);
     const pos=p.at(d,u),ground=Math.max(-.34,landY(pos.x,pos.z)-.047);
     const h=.71+rand()*.98,lean=rand()*.22*k;
@@ -1430,6 +1865,172 @@ function makeReedDocks(m){
   }
  }
  m.wind=0;m.material=0;m.at(0,0,0);
+}
+
+// The same radial mesh supplies the render vertices, ground contacts and road cuts.
+const groundCache=new Map(),sectorCount=192;
+function groundMesh(){
+ const index=life.lake;
+ if(groundCache.has(index))return groundCache.get(index);
+ const l=lake(),levels=[.998,1.019,1.06,1.10,1.14,1.20,1.26,1.34,1.46,...Array.from({length:30},(_,i)=>1.50+.045*i),2.9,
+  ...(index===2?Array.from({length:34},(_,i)=>3+i*.10):Array.from({length:22},(_,i)=>3+i*.08))];
+ const [cx,cz]=polar(l,2.24,index===2?1.165:1.14),cy=groundProfile(cx,cz);
+ const rays=Array.from({length:sectorCount},(_,i)=>{
+  const [x,z]=polar(l,i*TAU/sectorCount,1);
+  const pts=levels.map(r=>{
+   const X=x*r,Z=z*r,raw=groundProfile(X,Z);
+   // Grade the compacted campsite and feather its edges into the original slope.
+   const d=Math.hypot(Math.max(0,Math.abs(X-cx+1.6)-4.5),Math.max(0,Math.abs(Z-cz-1.6)-4.4));
+   const u=sat(1-d/3.6)*sat((r-1.014)/.062);
+   const y=lerp(raw,cy,u*u*(3-2*u));
+   return [X,y,Z];
+  });
+  return {x,z,pts};
+ });
+ rays.push(rays[0]);
+ const mesh={levels,rays,cx,cz};groundCache.set(index,mesh);return mesh;
+}
+function groundCell(mesh,x,z){
+ const l=lake(),a=Math.atan2(z/l.rz,x/l.rx),i=Math.min(sectorCount-1,Math.floor((a<0?a+TAU:a)*sectorCount/TAU));
+ const {levels,rays}=mesh,A=rays[i],B=rays[i+1],det=A.x*B.z-A.z*B.x;
+ const v=(A.x*z-A.z*x)/det,u=(B.z*x-B.x*z)/det,r=u+v;
+ let j=0,hi=levels.length-1;
+ while(hi-j>1){const mid=(j+hi)>>1;if(levels[mid]<=r)j=mid;else hi=mid;}
+ return {i,j,r,u,v};
+}
+function landY(x,z){
+ const mesh=groundMesh(),{i,j,r,u,v}=groundCell(mesh,x,z),{levels,rays}=mesh;
+ if(r<levels[0]||r>levels.at(-1))return groundProfile(x,z);
+ const a=rays[i].pts,b=rays[i+1].pts,p=levels[j],q=levels[j+1],f=(r-p)/(q-p);
+ const low=a[j][1],high=b[j+1][1];
+ // Diagonal runs from a[j] to b[j+1], exactly as in Geometry.quad.
+ return lerp(low,high,f)+(u<(1-f)*p?((1-f)-u/p)*(b[j][1]-low):(f-v/q)*(a[j+1][1]-high));
+}
+// Cut paths at triangle edges, so a long road never bridges a hollow.
+function groundPath(m,p0,p1,p2,p3,color,shade=1,raise=.008){
+ const mesh=groundMesh(),{levels,rays}=mesh,quad=[p0,p1,p2,p3];
+ const corners=quad.map(p=>groundCell(mesh,p[0],p[2])),s0=corners[0].i;
+ const sectors=corners.map(p=>p.i+Math.round((s0-p.i)/sectorCount)*sectorCount);
+ const left=Math.min(...sectors),right=Math.max(...sectors);
+ const lo=Math.max(0,Math.min(...corners.map(p=>p.j))-2),hi=Math.min(levels.length-2,Math.max(...corners.map(p=>p.j))+2);
+ const side=(a,b,p)=>(b[0]-a[0])*(p[2]-a[2])-(b[2]-a[2])*(p[0]-a[0]);
+ const sign=side(p0,p1,p2)<0?-1:1;
+ function face(a,b,c){
+  let poly=[a,b,c];
+  for(let k=0;k<4;k++){
+   const x=quad[k],y=quad[(k+1)%4],out=[];
+   let last=poly.at(-1),d=sign*side(x,y,last);
+   for(const p of poly){
+    const t=sign*side(x,y,p);
+    if((d<0)!==(t<0))out.push(mixPoint(last,p,d/(d-t)));
+    if(t>=0)out.push(p);
+    last=p;d=t;
+   }
+   if(out.length<3)return;poly=out;
+  }
+  const pos=poly.map(p=>[p[0],p[1]+raise,p[2]]);
+  for(let j=2;j<pos.length;j++)if(Math.abs(side(pos[0],pos[j-1],pos[j]))>1e-8)m.tri(pos[0],pos[j-1],pos[j],color,shade);
+ }
+ for(let k=left;k<=right;k++){
+  const i=(k+sectorCount)%sectorCount,a=rays[i].pts,b=rays[i+1].pts;
+  for(let j=lo;j<=hi;j++){face(a[j],b[j],b[j+1]);face(a[j],b[j+1],a[j+1]);}
+ }
+}
+function mainDeck(z,x=0){
+ const end=v.shore+3.1,u=sat((z-v.shore-.48)/2.62);
+ return lerp(.72,landY(x,end)+.024,u);
+}
+function board(m,x,y,z,width,height,depth,color,lift){
+ const base=m.data.length;
+ m.box(x,y,z,width,height,depth,color);
+ for(let i=base;i<m.data.length;i+=9)m.data[i+1]+=lift(m.data[i],m.data[i+2]);
+}
+
+// One set of world-space contacts for all grills. Each shoe meets the terrain separately.
+const grills=new Map();
+function grillSite(){
+ if(grills.has(life.lake))return grills.get(life.lake);
+ const x=v.camp.x+1.79,z=v.camp.z+.38,feet=[];
+ for(const a of [-1,1])for(const b of [-1,1]){
+  const u=a*.398,w=b*.278;
+  feet.push({u,w,y:landY(x+u,z+w),a,b});
+ }
+ const y=Math.max(...feet.map(f=>f.y)),p={x,y,z,feet};
+ grills.set(life.lake,p);return p;
+}
+function makeGrill(p){
+ const m=new Geometry(),silver=0xb3b6af,steel=0x535b59,rim=0x313939;
+ m.material=29;
+ for(const {a,b,u,w,y} of p.feet){
+  const base=y-p.y;
+  m.material=27;m.pole([u,base-.024,w],[u,base+.032,w],.061,.049,0x282e2a,9);
+  m.material=29;
+  m.pole([u,base+.017,w],[a*.31,.646,b*.192],.023,.022,steel,8);
+  m.pole([u,base+.022,w],[u-a*.008,base+.08,w-b*.008],.029,.026,silver,7);
+  m.pole([a*.367,.23,b*.248],[-a*.329,.538,b*.208],.009,.009,steel,5);
+  m.pole([a*.356,.31,b*.236],[a*.328,.53,-b*.208],.009,.009,steel,5);
+ }
+ m.material=27;m.box(0,.587,0,.68,.038,.407,rim);
+ for(const s of [-1,1]){
+  m.quad([-.34,.60,s*.20],[.34,.60,s*.20],[.427,.823,s*.275],[-.427,.823,s*.275],rim);
+  m.quad([s*.34,.60,-.20],[s*.34,.60,.20],[s*.427,.823,.275],[s*.427,.823,-.275],rim);
+  m.material=29;
+  m.box(0,.804,s*.275,.874,.022,.021,steel);m.box(.425*s,.804,0,.021,.022,.56,steel);
+  for(const k of [-1,1])m.pole([s*.395,.746,k*.105],[s*.52,.746,k*.105],.011,.011,silver,6);
+  m.material=2;m.pole([s*.52,.746,-.123],[s*.52,.746,.123],.024,.024,0xb87c47,9);
+  m.material=27;
+  for(let i=-5;i<=5;i++)m.oval(i*.057,.688,s*.233,.016,.018,.006,0x111515,6);
+ }
+ const rand=seeded(457);
+ m.material=26;
+ for(let j=0;j<39;j++)m.oval((j%8-3.5)*.084,.689+rand()*.028,(Math.floor(j/8)-2)*.082,.054,.043,.053,j%3?0x343432:0x74746b,6);
+ m.material=29;
+ for(let k=-1;k<=1;k++)m.pole([-.426,.823,.251*k],[.426,.823,.251*k],.009,.009,steel,7);
+ for(let i=-10;i<=10;i++)m.pole([i*.04,.835,-.268],[i*.04,.835,.268],.005,.005,silver,6);
+ return m;
+}
+function drawGrill(m,t){
+ if(!life.owned.includes("grill"))return;
+ const p=grillSite();
+ if(Math.hypot(me.x-p.x,me.z-p.z)>48)return;
+ p.mesh??=makeGrill(p);
+ m.instance(p.mesh,p.x,p.y,p.z,0);
+ if(life.lastBBQ?.lake===life.lake&&life.lastBBQ.until>nowHour()){
+  m.at(p.x,p.y,p.z);m.material=22;
+  for(let i=0;i<17;i++)m.oval(Math.sin(i*3.4)*.26,.732+.003*Math.cos(i+t*2),Math.cos(i*2.15)*.167,.034,.011,.021,i%4?0xbb4621:0xf88834,5);
+  m.at(0,0,0);m.material=0;
+ }
+}
+function campObstacle(x,z){
+ const p=v.camp;if(Math.abs(x-p.x)>7||Math.abs(z-p.z)>7)return false;
+ const closer=(X,Z,r)=>Math.hypot(x-X,z-Z)<r&&Math.hypot(x-X,z-Z)<Math.hypot(me.x-X,me.z-Z);
+ if(closer(p.x,p.z,.97)||closer(p.x-2.5,p.z,1.58)||closer(p.x-4,p.z+3.7,1.22))return true;
+ return life.owned.includes("grill")&&closer(grillSite().x,grillSite().z,.73);
+}
+function campTrim(m){
+ const {x,z,y}=v.camp;
+ m.at(x,y,z);
+ const soil=(u,w)=>landY(x+u,z+w)-y;
+ // Firewood, split ends, bark and a strapped stump on the inland side.
+ m.material=21;
+ for(let j=0;j<3;j++)for(let k=0;k<4-j;k++){
+  const u=-.37+k*.216+j*.108,w=2.96,level=.085+j*.173;
+  const a=[u,soil(u,w-.37)+level,w-.37],b=[u+.011,soil(u+.011,w+.37)+level,w+.37];
+  m.pole(a,b,.104,.10,k%2?0x614533:0x4e3b2e,9);
+  m.material=2;m.pole(a,add(a,[0,0,-.008]),.088,.086,0xc48e59,9);m.pole(b,add(b,[0,0,.008]),.084,.083,0xc9a16a,9);
+  m.material=21;
+ }
+ const h=soil(1.13,2.52);
+ m.pole([1.13,h-.12,2.52],[1.13,h+.39,2.52],.278,.234,0x5d4636,14);
+ m.material=2;m.pole([1.13,h+.39,2.52],[1.13,h+.402,2.52],.219,.216,0xcfac7e,15);
+ m.at(0,0,0);m.material=0;
+}
+function localSoil(m,x,z){
+ const p=m.point([x,0,z]);return landY(p[0],p[2])-m.origin[1];
+}
+function bivouacBase(h){
+ const u=Math.cos(h.a),w=Math.sin(h.a);
+ return (x,z)=>landY(h.x+x*u-z*w,h.z+z*u+x*w);
 }
 
 // Cache a contiguous upload buffer for the moving people, boats and birds.
@@ -1680,6 +2281,7 @@ function tent(m,x,z,size,color){
   }
   for(const q of [.02,.98]){
    const from=panel(k<0?.155:.845,q),peg=mul([1.37*k,.03,(q-.5)*3.11],size);
+   peg[1]=localSoil(m,peg[0],peg[2])+.018;
    m.material=0;m.pole(from,peg,.008,.008,0xe1ce92,4);
    m.material=10;m.pole(add(peg,[.05*k,-.11,0]),add(peg,[0,.09,0]),.012,.013,0x797f78,6);
    m.material=15;
@@ -1689,9 +2291,7 @@ function tent(m,x,z,size,color){
 }
 function buildLand(){
  const m=new Geometry(),w=new Geometry(),l=lake(),v=village(),rnd=seeded(l.seed),grass=l.ground;
- const levels=[.998,1.019,1.06,1.10,1.14,1.20,1.26,1.34,1.46,...Array.from({length:30},(_,i)=>1.50+.045*i),2.9,...(life.lake===2?[4.0]:Array.from({length:22},(_,i)=>3+i*.08))];
- if(life.lake===2)levels.splice(-1,1,...Array.from({length:34},(_,i)=>3+i*.10));
- const sectors=192;
+ const {levels,rays}=groundMesh(),sectors=sectorCount;
  m.material=1;
  for(let i=0;i<sectors;i++){
    const a=i*TAU/sectors,b=(i+1)*TAU/sectors;
@@ -1709,7 +2309,7 @@ function buildLand(){
     if(r>1.6&&r<3.38){const [x,z]=polar(l,mid,r);
      if(!inTownClearing(x,z)&&!innClearing(x,z,v))color=countrysideGround(x,z,color,i);
     }
-    m.quad(p(a,levels[j]),p(b,levels[j]),p(b,levels[j+1]),p(a,levels[j+1]),color,.92+rnd()*.1);
+    m.quad(rays[i].pts[j],rays[i+1].pts[j],rays[i+1].pts[j+1],rays[i].pts[j+1],color,.92+rnd()*.1);
    }
  }
  if(life.lake!==2)backdrop(m,rnd);
@@ -1718,7 +2318,7 @@ function buildLand(){
  m.at(0,0,0);m.material=20;
  for(let i=0;i<(life.lake===1?1450:800);i++){
    const a=rnd()*TAU,[x,z]=polar(l,a,.948+rnd()*.137);
-   if(z>0&&Math.abs(x)<4.5||reedHit(x,z,.32))continue;
+   if(z>0&&Math.abs(x)<4.5||reedHit(x,z,.32)||privatePier(x,z,.45))continue;
    const y=Math.max(-.07,landY(x,z)),h=.36+rnd()*1.0,c=[0x82934c,0x98a05e,0x687c45,0xb0a960][i%4];
    m.at(x,y-.07,z);m.wind=.74;
    m.tri([-.018,0,0],[.023,0,0],[.19,h,.1],c);
@@ -1730,16 +2330,23 @@ function buildLand(){
   let [x,z]=polar(l,rnd()*TAU,.99+rnd()*.25);if(!clear(x,z))continue;
   let s=.19+rnd()**2*1.15;
   const a=Math.atan2(z/l.rz,x/l.rx),trail=trailPoint(a);
-  if(Math.hypot(trail.x-x,trail.z-z)<s+1.23||reedHit(x,z,s+.43))continue;
+  if(Math.hypot(trail.x-x,trail.z-z)<s+1.23||privatePier(x,z,s+.43)||nearHouse(x,z,s)&&housing()==="owned"||reedHit(x,z,s+.43))continue;
   m.oval(x,landY(x,z),z,s,s*.54,s*.81,0x929383,10);
  }
  m.material=2;
- for(let z=v.tip+.13;z<v.shore+3;z+=.3){
-  m.box(0,.59,z,3.84+rnd()*.08,.13,.284,0x957f65+(Math.floor(rnd()*15)*0x010101));
-  for(const x of [-1.48,1.48])m.pole([x,.72,z],[x,.723,z],.018,.018,0x635e50,6);
+ const pieces=Math.ceil((v.shore+3.1-v.tip)/.3),step=(v.shore+3.1-v.tip)/pieces;
+ for(let j=0;j<pieces;j++){
+  const z=v.tip+(j+.5)*step,h=mainDeck(z);
+  board(m,0,.59,z,3.84+rnd()*.08,.13,step-.012,0x957f65+(Math.floor(rnd()*15)*0x010101),(X,Z)=>mainDeck(Z,X)-.72);
+  for(const x of [-1.48,1.48])m.pole([x,mainDeck(z,x),z],[x,mainDeck(z,x)+.003,z],.018,.018,0x635e50,6);
+ }
+ for(const x of [-1.78,1.78,-.91,.91]){
+  for(const [a,b] of [[v.tip,v.shore+.48],[v.shore+.48,v.shore+3.1]])
+   m.pole([x,mainDeck(a,x)-.18,a],[x,mainDeck(b,x)-.18,b],.087,.087,0x624633,6);
+  const z=v.shore+2.67;m.pole([x,landY(x,z)-.41,z],[x,mainDeck(z,x)-.07,z],.098,.089,0x604731);
  }
  for(let z=v.tip+.4;z<v.shore+2.8;z+=2.7)for(const x of [-1.82,1.82]){m.pole([x,-.65,z],[x,1.05,z],.14,.11,0x73664b,7);m.pole([x,1.045,z],[x,1.08,z],.12,.12,0xb09a71,7);}
- m.material=3;house(m,v.home,false);house(m,v.restaurant,true);m.material=0;tent(m,v.camp.x-2.5,v.camp.z,1.25,0xb07439);tent(m,v.camp.x-4,v.camp.z+3.7,1,0x687e63);
+ m.material=3;fishMarket(m,v.home);house(m,v.restaurant,true);m.material=0;tent(m,v.camp.x-2.5,v.camp.z,1.25,0xb07439);tent(m,v.camp.x-4,v.camp.z+3.7,1,0x687e63);
  m.material=26;m.at(v.camp.x,v.camp.y,v.camp.z);
  for(let j=0;j<12;j++){
   const a=j*TAU/12,x=Math.cos(a)*.65,z=Math.sin(a)*.65;
@@ -1748,10 +2355,10 @@ function buildLand(){
  }
  m.oval(0,.01,0,.57,.084,.57,0x19140e,18);
  m.material=3;m.pole([-.45,.12,-.25],[.48,.15,.3],.11,.1,0x654732);m.pole([-.28,.13,.46],[.3,.12,-.47],.12,.1,0x5b3e30);
- m.material=0;shoreHabitat(m,v);buildRetreat(m);
+ campTrim(m);m.material=0;shoreHabitat(m,v);buildRetreat(m);
  addUndergrowth(m,v);
  buildFootpaths(m);
- addLandmarks(m);
+ addLandmarks(m);regionalBanks(m);
  buildTown(m);
  addCountryside(m);makeReedDocks(m);
  return {land:m,water:w};
@@ -1839,6 +2446,7 @@ function buildForest(v){
   }
  }
  const outskirts=countryside();
+ regionalTrees(canopy);
  // Low saplings break up the bare band underneath the mature tree canopy.
  const fringe=seeded(4362+l.seed);
  for(let i=0;i<[560,240,415][life.lake];i++){
@@ -1890,7 +2498,7 @@ function canopyShadows(trees,sun,canvas){
   g.fillStyle="#494f4c";g.fill();
  };
  shadeBuilding({x:0,z:v.shore-4.9},1.87,4.96,.68);
- shadeBuilding(v.restaurant,3.8,2.4,3.3);shadeBuilding(v.home,2.65,2.1,3.15);
+ shadeBuilding(v.restaurant,3.8,2.4,3.3);shadeBuilding(v.home,2.42,1.44,2.48);
  if(housing()==="owned"){
   const site=retreat(),p=site.at(0,-8);
   shadeBuilding(p,3.27,3,3.56);
@@ -2573,7 +3181,7 @@ ${materialShader}
 varying float mat;
 uniform vec3 eye,ambient,fire,square;
 uniform vec4 seasonal,wakes; uniform vec2 hole;
-uniform vec4 hound,estate;
+uniform vec4 hound,estate;uniform float hasGrill,damZ;
 uniform float mode,mirror;
 uniform vec2 resolution,actor,viewOrigin;
 uniform vec4 footprints[4],people[4];
@@ -2604,6 +3212,41 @@ vec3 waterColor(float dist,vec3 v){
  float along=dot(boatDelta,back),off=abs(dot(boatDelta,vec2(back.y,-back.x)))-.31*along;
  float foam=smoothstep(.15,5.,wakes.z)*smoothstep(0.,2.,along)*(1.-smoothstep(3.,16.,along))*exp(-abs(off)*1.9);
  slope+=vec2(.11,.055)*foam*sin(off*15.+clock*4.);
+ // Advect air and broken reflections out from the three landing lines.
+ float white=0.,aeration=0.,shadowWall=0.;
+ if(damZ<-.5&&seasonal.y<2.5&&p.y<damZ+22.){
+  float dz=p.y-damZ;
+  shadowWall=1.-smoothstep(.8,3.8,dz);
+  if(abs(p.x-8.1)<12.){
+   vec2 flow=vec2(p.x,dz-clock*1.83);
+   vec2 churn=tex(flow*vec2(1.7,1.12)).gb-.5;
+   vec2 bend=tex(flow*.69+churn*.6).rg-.5;
+   float caustic=field(flow*vec2(5.8,4.6)+churn*2.8);
+   float fineAir=field((flow+churn*.33+bend*.71)*17.);
+   float ageNoise=field((flow+bend*.62)*2.34);
+   vec2 turbulence=vec2(0.);
+   for(int j=0;j<3;j++){
+    float run=j==1?4.05:(j==0?3.42:3.20);
+    float decay=j==1?.159:(j==0?.21:.255);
+    float dx=p.x-3.7-float(j)*4.4;
+    float y=dz-run;
+    float trail=max(0.,y);
+    float eddy=dx+bend.x*(.47+trail*.22)+churn.x*.48+.18*sin(y*1.34-clock*1.42+float(j));
+    float radial=length(vec2(max(0.,abs(eddy)-1.21),y+churn.y*.32));
+    float width=1.48+.165*trail;
+    float jet=exp(-pow(abs(eddy/width),2.6)-decay*trail)*smoothstep(-.75,.39,y);
+    float wake=1.-smoothstep(.19,1.41,radial);
+    float band=sin(radial*12.7-clock*7.5+2.25*ageNoise);
+    turbulence+=exp(-radial*.43)*vec2(.068*sign(dx)*band,.094*band)*smoothstep(0.,.9,radial);
+    aeration+=.73*jet+.81*wake;
+    float froth=jet*(.38+.81*ageNoise)+wake;
+    white=max(white,smoothstep(.37,.79,froth+.51*(caustic-.54)+.57*(fineAir-.54))+.42*jet*caustic);
+   }
+   aeration=min(1.,aeration)*smoothstep(.82,1.84,dz);
+   white=min(1.,white)*(.67+.34*fineAir)*(1.-smoothstep(8.,16.,dz))*(1.-smoothstep(8.,11.6,abs(p.x-8.1)));
+   slope+=turbulence+aeration*(churn*.41+(tex(flow*9.).rg-.5)*.24);
+  }
+ }
  vec3 n=normalize(vec3(slope.x,1.,slope.y));
  float facing=clamp(dot(n,v),0.,1.);
  float fresnel=.045+.94*pow(1.-facing,3.35);
@@ -2631,6 +3274,11 @@ vec3 waterColor(float dist,vec3 v){
   vec3 ice=vec3(.50,.68,.72)*ambient*(.84+.28*field(p*3.)+.09*field(p*152.));
   ice+=.22*refl+.17*smoothstep(.46,.51,field(p*.52))+.26*exp(-abs(r-.33)*39.);
   c=mix(c,ice,smoothstep(.28,.306,r));
+ }
+ if(damZ<-.5&&seasonal.y<2.5){
+  c*=1.-.49*shadowWall;
+  c=mix(c,vec3(.113,.348,.356)*ambient,.49*aeration);
+  c=mix(c,vec3(.88,.981,1.)*ambient*(.87+.13*shimmer),white);
  }
  return c+foam*(.08+.39*shimmer);
 }
@@ -2686,6 +3334,24 @@ void main(){
    vec3 tint=type==0.?vec3(.39,.46,.24):(type==1.?vec3(.68,.57,.45):vec3(.45,.43,.42));
    base=mix(base,grain*mix(vec3(1.),base/tint,.49),.83);
    base*=mix(vec3(1.),vec3(.70,.77,.84),weather.y);
+   vec2 clearing=wp.xz-fire.xz;
+   if(dot(clearing,clearing)<58.){
+    float edge=length((clearing-vec2(-1.,1.1))*vec2(.78,.97))+.54*field(p*1.52);
+    float trampled=1.-smoothstep(2.56,4.35,edge);
+    vec3 loam=surfaceTex(1.,flatUV*.76)*vec3(.86,.84,.71)*(.69+.49*soil);
+    base=mix(base,loam,trampled*.87);
+    vec2 bbq=clearing-vec2(1.79,.38);
+    vec2 shoe=abs(bbq)-vec2(.398,.278);
+    vec2 penumbra=bbq+sun.xz*.62/max(.47,sun.y);
+    float shadow=.44*exp(-dot(shoe,shoe)*220.)+.31*exp(-dot(bbq*bbq,vec2(3.1,5.5)));
+    shadow+=.29*lighting*(1.-smoothstep(.72,1.38,length(penumbra*vec2(1.92,2.73))));
+    base*=1.-shadow*hasGrill;
+    base*=1.-.49*exp(-dot(clearing,clearing)*1.62);
+    vec2 canvas=abs(clearing+vec2(2.5,0.))-vec2(1.51,1.24);
+    base*=.62+.38*smoothstep(-.05,.34,max(canvas.x,canvas.y));
+    vec2 stump=clearing-vec2(1.13,2.52);
+    base*=1.-.46*exp(-dot(stump,stump)*12.);
+   }
   }else if(mat>1.5&&mat<2.5){
    float warp=field(p*vec2(1.5,10.))+.4*field(p*vec2(.52,22.));
    vec2 wood=vec2(p.x*3.,p.y*75.+warp*2.);
@@ -2891,6 +3557,69 @@ void main(){
    c=mix(granite*(wc*1.57+.14),moss,.34*length(moss))*ambient*diffuse*(.88+.32*grit)*(1.-wet*.34);
    c+=.25*wet*pow(max(0.,dot(n,normalize(sun+v))),34.)*lighting;
   }
+  if(mat>42.5&&mat<43.5){
+   vec2 coord=abs(n.x)>.75?wp.zy:wp.xy;
+   if(abs(n.y)>.83)coord=wp.xz;
+   vec2 cell=coord/vec2(3.125,1.32);
+   float pebble=field(coord*89.),stone=relief(surfaceTex(2.,coord*.276));
+   vec2 edges=abs(fract(cell+.5)-.5)*vec2(3.125,1.32);
+   float seam=(1.-smoothstep(.003,.016+dist*.00047,min(edges.x,edges.y)))*(.61+.38*pebble);
+   float pits=length((fract(cell*vec2(4.,2.))-.5)*vec2(.78,.66));
+   float ties=(1.-smoothstep(.012,.036,pits))*(1.-smoothstep(14.,42.,dist));
+   float coarse=field(coord*vec2(.85,.49));
+   float scale=field(coord*vec2(6.7,.67));
+   float stripe=field(coord*vec2(31.,1.27)+scale*.7);
+   float runoff=smoothstep(.35,.82,scale*.54+.24*stripe+.36*coarse+.067*(wp.y-3.));
+   float veins=smoothstep(.71,.95,.43*stripe+.54*scale+.117*pebble);
+   float splash=1.-smoothstep(.06,.89,wp.y-.58*scale-.24*pebble);
+   float moss=1.-smoothstep(.23,.66,wp.y-.23*stripe-.2*coarse);
+   float occl=1.-.54*exp(-abs(wp.y-5.01)*4.6)*step(wp.z,damZ+1.24);
+   float wet=max(splash,.7*climate.x);
+   float aggregate=.67+.42*stone+.18*pebble+.16*coarse+.083*field(floor(cell)+.5);
+   vec3 tint=mix(wc,vec3(.16,.211,.116),.73*moss);
+   tint=mix(tint,vec3(.238,.222,.17),runoff*.57);
+   tint+=vec3(.12,.115,.103)*veins;
+   c=tint*ambient*(diffuse+.091)*aggregate*occl*(1.-.23*seam-.55*ties)*(1.-wet*.34);
+   c+=.072*wet*pow(1.-abs(dot(n,v)),2.)*ambient;
+  }
+  if(mat>43.5&&mat<44.5){
+   vec2 f=vec2(wp.x+wp.z*.63,wp.y);
+   float grit=field(f*65.);
+   float rust=smoothstep(.66,.93,field(f*vec2(6.,1.2))*.51+field(f*17.)*.35+.23*grit);
+   float spec=pow(max(0.,dot(n,normalize(sun+v))),42.);
+   vec3 steel=mix(wc,vec3(.44,.232,.119),rust*.66);
+   c=ambient*(steel*(diffuse+.14)*(.82+.24*grit+.18*field(f*3.))+.086*pow(1.-abs(dot(n,v)),2.)+.38*lighting*spec);
+   c*=.64+.36*smoothstep(.21,1.46,wp.y);
+  }
+  if(mat>44.5&&mat<45.5){
+   float fall=wc.r,side=wc.g,travel=fall*4.1-clock*(wp.x>6.&&wp.x<10.3?6.37:7.01);
+   float chaos=field(vec2(wp.x*6.3,travel*2.38))-.5;
+   float u=wp.x+sign(side-.5)*.49*(1.-wc.b)+.037*sin(11.*side+travel)+.029*sin(wp.x*7.7+travel*1.7)+.143*chaos*fall;
+   float a=field(vec2(u*5.1,travel));
+   float b=field(vec2(u*17.3,1.73*travel)+a*.88);
+   float thread=field(vec2(u*51.7,3.24*travel)+b);
+   float bubbles=field(vec2(u*101.,travel*17.8));
+   float foamBits=field(vec2(u*26.,travel*9.)+b*2.);
+   float oxygen=smoothstep(.07,.96,.31*a+.34*b+.19*thread+.17*foamBits+fall*.51-.29);
+   float ends=smoothstep(.375,.52,abs(side-.5));
+   if(abs(side-.5)>.498&&wc.b<.64*fall&&bubbles+.28*foamBits<.16+.29*fall)discard;
+   float rim=pow(1.-abs(dot(n,v)),3.);
+   vec3 tint=mix(vec3(.084,.204,.221),vec3(.525,.693,.729),.8*oxygen+.17*rim);
+   float froth=smoothstep(.32,.93,oxygen*.54+.24*thread+.12*ends+.2*bubbles+.19*foamBits-.119);
+   tint=mix(tint,vec3(.92,.983,1.),froth);
+   float lip=.46+.54*smoothstep(.025,.27,fall);
+   c=tint*ambient*lip*(.73+.24*thread+.16*bubbles)*(.72+.28*wc.b);
+   c+=.24*lighting*pow(thread,7.)*(.46+.54*rim);
+  }
+  if(mat>45.5&&mat<46.5){
+   vec2 f=wp.xz*vec2(5.8,4.9)-vec2(.42,5.)*clock;
+   float boil=field(f+field(f*.55)*1.24);
+   float air=field(f*3.9+boil*3.41);
+   float bubbles=field(f*13.8);
+   float froth=smoothstep(.13,.74,.32*boil+.26*air+.22*bubbles+.38*wc.r);
+   c=mix(vec3(.184,.433,.472),vec3(.94,.99,1.),froth)*ambient*(.62+.23*boil+.19*air+.13*bubbles);
+  }
+  if(mat>46.5&&mat<47.5)c=vec3(.87,.971,1.)*ambient*(.72+.35*wc.g);
   if(mat>37.5&&mat<38.5){
    vec3 cloth=surfaceTex(6.,roots*3.4);
    float thread=field(roots*vec2(210.,650.));
@@ -2998,6 +3727,7 @@ void main(){
   float transparency=smoothstep(.748,.995,wn.y)*smoothstep(.04,.64,v.y);
   float nearby=(1.-smoothstep(4.,15.,dist))*smoothstep(.055,.34,v.y);
   alpha=seasonal.y>2.5?1.:1.-max(.68*transparency,.52*nearby*(1.-.37*weather.y));
+  if(damZ<-.5&&seasonal.y<2.5)alpha=mix(alpha,1.,(1.-smoothstep(4.,11.,wp.z-damZ))*(1.-smoothstep(7.,11.,abs(wp.x-8.1))));
  }
  gl_FragColor=vec4(finishColor(c),alpha);
 }`;
@@ -3084,6 +3814,27 @@ void main(){roots=vec2(0.);wp=pos;wn=nor;wc=col;mat=floor(col.r*.5);wc.r-=2.*mat
   vec2 cell=wc.xy*vec2(6.,5.);
   float id=floor(cell.x)+6.*floor(cell.y);
   if(abs(voice.x-id)<.1)wp.y-=voice.y*.0065*smoothstep(.64,.97,fract(cell.y))*wc.z;
+ }
+ if(mode<.5&&mat>44.5&&mat<47.5){
+  if(mat<45.5){
+   float u=wc.r,v=pos.x,advance=u*3.58-clock*(pos.x>6.&&pos.x<10.3?5.55:6.16);
+   float pulse=sin(v*5.7+advance)*.038+.026*sin(v*13.8-advance*1.72)+.013*sin(v*26.7+advance*3.13);
+   wp.y+=pulse*(.26+u);
+   wp.x+=u*(.063*sin(advance+v*3.3)+.039*sin(advance*2.7+v));
+   wp.z+=u*pulse*.95;
+   wp.y-=.11*(1.-wc.b)*u*(.65+.35*sin(19.*v+advance));
+   wp.x+=u*(wc.g-.5)*(1.-wc.b)*(.10*sin(2.4*advance+v)+.03);
+  }else if(mat<46.5){
+   float f=sin(pos.x*8.6+clock*5.1+pos.z*3.5)+.6*sin(pos.x*15.3-clock*6.2-pos.z*9.8);
+   wp.y+=wc.r*(f*.096+.06*sin(clock*11.3+pos.z*17.));
+   wp.z+=.159*sin(pos.x*6.4+clock*3.8)+.128*sin(pos.z*5.2+pos.x*3.3-clock*2.9);
+  }else{
+   float speed=1.46+wc.g*2.20;
+   float age=fract(clock*4.905/speed+wc.r);
+   wp.y+=speed*speed/4.905*age*(1.-age);
+   wp.x+=(wc.r-.5)*age*.78;
+   wp.z+=age*(.28+wc.g*.67);
+  }
  }
  vec3 p=vec3(wp.x,wp.y*mirror,wp.z)-eye;float d=dot(p,front);gl_Position=vec4(dot(p,rightv)/lens.x,dot(p,upv)/lens.y,d*1.00020-.12,d);}`;
 const skyVS=`attribute vec2 pt;varying vec2 uv;void main(){uv=pt;gl_Position=vec4(pt,0.,1.);}`;
@@ -3272,7 +4023,7 @@ class Engine{
    gl.disableVertexAttribArray(1);gl.disableVertexAttribArray(2);gl.bindBuffer(gl.ARRAY_BUFFER,this.full);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);
    const u=this.surface.u;gl.useProgram(this.surface.p);basis(u,mirror);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.ambient,ambient);
    const icePos=cast||targetPoint();
-   gl.uniform4f(u.seasonal,0,season(),sat((wetUntil-elapsed)/22),0);
+   gl.uniform1f(u.damZ,life.lake===2?damLevel():0);gl.uniform1f(u.hasGrill,life.owned.includes("grill")?1:0);gl.uniform4f(u.seasonal,0,season(),sat((wetUntil-elapsed)/22),0);
    gl.uniform4f(u.wakes,boat.x,boat.z,Math.abs(boat.speed),life.gear.boat?boat.a:0);
    gl.uniform2f(u.hole,icePos.x,icePos.z);gl.uniform2f(u.resolution,this.width,this.height);
    gl.uniform1i(u.wardrobe,7);gl.uniform1i(u.materials,5);gl.uniform2f(u.actor,me.x,me.z);gl.uniform3f(u.fire,v.camp.x,v.camp.y+.45,v.camp.z);gl.uniform3f(u.square,v.town.x,v.town.y+2.5,v.town.z);gl.uniform4fv(u["footprints[0]"],stepsNearEye);gl.uniform4fv(u["people[0]"],peopleShadow);
@@ -4947,7 +5698,7 @@ function walkHound(m,p,t){
   const x=k*.082,z=(front?-.207:.236)+advance;
   const X=q.x+c*x-s*z,Z=q.z+s*x+c*z;
   const angle=Math.atan2(Z/lake().rz,X/lake().rx),trail=trailPoint(angle);
-  const road=.041*(1-easeWalk((Math.hypot(X-trail.x,Z-trail.z)-.56)/.38));
+  const road=.008*(1-easeWalk((Math.hypot(X-trail.x,Z-trail.z)-.56)/.38));
   const floor=sat(landY(X,Z)+road-y,-.118,.118)+lift-.004;
   const root=front?-.161:.193;
   const bend=front?.072:-.094;
@@ -5014,6 +5765,7 @@ function resetStreet(){
  for(const p of nearPeople)addBody(p.x,p.z,.37);
 }
 function blockedStep(x,z){
+ if(campObstacle(x,z))return true;
  const r=me.cycling?.43:.29,car=streetCar();
  if(car&&carGap({x,z},car)<r&&carGap({x,z},car)<carGap(me,car))return true;
  return streetBodies.some(p=>{
@@ -5061,7 +5813,7 @@ function clearRoute(p,id,t,r=.355){
  // Stay on the boards while passing someone on the pier.
  if(id==="walk0")x=sat(x,-1.47,1.47);
  const deck=reedHit(x,z);
- const y=id==="walk0"?.72:deck?deck.site.deck(deck.d):landY(x,z)+(p.y-landY(p.x,p.z));
+ const y=id==="walk0"?mainDeck(z):deck?deck.site.deck(deck.d,deck.u):landY(x,z)+(p.y-landY(p.x,p.z));
  avoidance.set(id,{x,z,t,dx:x-p.x,dz:z-p.z});
  addBody(x,z,r);
  return {...p,x,y,z};
@@ -5182,14 +5934,14 @@ function buildFootpaths(m){
   let edge=null;
   for(let i=0;i<=105;i++){
    const angle=lerp(from,to,i/105),pair=[-.74,.74].map(w=>{const p=trailPoint(angle,w+rand()*.13);return [p.x,p.y+.041,p.z];});
-   if(edge)m.quad(edge[0],pair[0],pair[1],edge[1],0xa89c79,.95+rand()*.072);
+   if(edge)groundPath(m,edge[0],pair[0],pair[1],edge[1],0xa89c79,.95+rand()*.072);
    edge=pair;
   }
  }
  for(const key of ["home","restaurant"]){
   let last=null;for(const p of footRoute(key).slice(14,33)){
    const edge=[-.90,.90].map(dx=>[p.x+dx,landY(p.x+dx,p.z)+.055,p.z]);
-   if(last)m.quad(last[0],edge[0],edge[1],last[1],0xbba985);last=edge;
+   if(last)groundPath(m,last[0],edge[0],edge[1],last[1],0xbba985);last=edge;
   }
  }
  m.material=0;
@@ -5231,7 +5983,7 @@ function pedestrianRoute(id,t){
  const gait=pivoting?turn:travel/(1.15*r.height);
  const stride=pivoting?.23*Math.sin(Math.PI*turn):easeWalk(Math.min(remaining,local)/.45);
  const wave=pier?easeWalk((local-duration)/.72)*easeWalk((duration+stops[back?1:0]-local-1)/.72):0;
- return {x,z,y:pier?.72:landY(x,z)+.038,a:heading,turn,time:t,pose:Math.cos(TAU*gait)*stride,stopped:local>=duration,gait,stride,wave};
+ return {x,z,y:pier?mainDeck(z):landY(x,z)+.006,a:heading,turn,time:t,pose:Math.cos(TAU*gait)*stride,stopped:local>=duration,gait,stride,wave};
 }
 function stepFoot(phase,stride,k){
  const f=(phase+(k===1?0:.5))%1;
@@ -5560,7 +6312,7 @@ function updateInnHUD(place){
  if(me.guide){const {trail,next}=routeStep(),p=trail[next],angle=Math.atan2(p.x-me.x,me.z-p.z)-cam;
   const arrow=["↑","↗","→","↘","↓","↙","←","↖"][(Math.round(angle/(TAU/8))%8+8)%8];
   $("destination").textContent=arrow+"  "+v[me.guide].label+" · "+Math.round(Math.hypot(me.x-trail.at(-1).x,me.z-trail.at(-1).z))+" m";
- }else $("destination").textContent=ui("Drogowskaz · dom i gospoda");
+ }else $("destination").textContent=ui("Drogowskaz · stoisko i gospoda");
 }
 function setRoomSeat(seated){
  if(seated)releaseMouse();speechLine=null;
@@ -5685,7 +6437,7 @@ function buildTown(m){
   const len=Math.hypot(b.x-a.x,b.z-a.z),nx=-(b.z-a.z)/len*width,nz=(b.x-a.x)/len*width;let last;
   for(let i=0;i<=16;i++){const x=lerp(a.x,b.x,i/16),z=lerp(a.z,b.z,i/16);
    const edges=[-1,1].map(k=>[x+k*nx,landY(x+k*nx,z+k*nz)+.08,z+k*nz]);
-   if(last)m.quad(last[0],last[1],edges[1],edges[0],0xc1ad82);last=edges;}
+   if(last)groundPath(m,last[0],last[1],edges[1],edges[0],0xc1ad82,1,.012);last=edges;}
  };
  const lane=townLane();for(let j=1;j<lane.length;j++)road(lane[j-1],lane[j],1.35);
  for(const [x,z] of plazaLots)road(p,{x:p.x+x,z:p.z+z+(z>0?-2.1:2.1)},.70);
@@ -5760,6 +6512,7 @@ function chart(){
  drawBathymetry(g,px,pz,scale,contour);
  if(life.lake===1)for(const p of reedIslands){g.fillStyle="#909463";g.beginPath();g.ellipse(px(p.x),pz(p.z),p.rx*scale,p.rz*scale,0,0,TAU);g.fill();}
  if(life.lake===2){const z=-.77*l.rz;g.beginPath();let first=true;for(let x=-l.rx*1.3;x<l.rx*1.3;x+=.5)if(ratio(x,z)<=1.01){if(first)g.moveTo(px(x),pz(z));else g.lineTo(px(x),pz(z));first=false;}g.strokeStyle="#616b68";g.lineWidth=5;g.stroke();}
+ bankChart(g,px,pz,scale);
  for(const id of ["town","restaurant","home"]){const points=footRoute(id);g.beginPath();points.forEach((p,i)=>{if(i===0)g.moveTo(px(p.x),pz(p.z));else g.lineTo(px(p.x),pz(p.z));});g.strokeStyle=id===me.guide?"#a4652b":"#9a825e";g.lineWidth=id===me.guide?4:2;g.stroke();}
  g.fillStyle="#a77a55";plazaLots.forEach(([x,z])=>g.fillRect(px(v.town.x+x)-2*scale,pz(v.town.z+z)-1.6*scale,4*scale,3.2*scale));
  labelCountryside(g,px,pz,w,h);
@@ -5777,7 +6530,7 @@ function chart(){
   const root=site.at(site.start),end=site.at(site.end),x=px(end.x),z=pz(end.z);
   g.strokeStyle="#644934";g.lineWidth=4;g.beginPath();g.moveTo(px(root.x),pz(root.z));g.lineTo(x,z);g.stroke();
   g.fillStyle="#74492f";g.beginPath();g.arc(x,z,9,0,TAU);g.fill();g.strokeStyle="#fff0d4";g.lineWidth=1.5;g.stroke();
-  g.fillStyle="#fff5dc";g.fillText("ABCD"[site.i],x,z+5);
+  g.fillStyle="#fff5dc";g.fillText("ABCDEF"[site.i],x,z+5);
   pins.push({id:site.id,x,z});
  }
  mapRetreat(g,px,pz,pins);
@@ -6182,8 +6935,8 @@ function findPlace(){
 }
 function walkHeight(x,z){
  const floor=retreatFloor(x,z);if(floor!==undefined)return floor;
- const dock=reedHit(x,z);if(dock)return dock.site.deck(dock.d);
- if(Math.abs(x)<1.94&&z>v.tip&&z<v.shore+3.1)return .72;
+ const dock=reedHit(x,z);if(dock)return dock.site.deck(dock.d,dock.u);
+ if(Math.abs(x)<1.94&&z>v.tip&&z<v.shore+3.1)return mainDeck(z,x);
  const inn=v.restaurant,dx=x-inn.x,dz=z-inn.z;
  if(Math.abs(dx)<5.2&&dz>=-9.2&&dz<2.9){
   if(Math.abs(dx)<3.94&&dz> -2.49||diningSeats.some(s=>Math.abs(dx-s.x)<.7&&Math.abs(dz-s.z)<.48)||Math.abs(Math.abs(dx)-2.55)<.91&&Math.abs(dz+5.8)<.55)return null;
@@ -6191,9 +6944,9 @@ function walkHeight(x,z){
  }
  if(Math.abs(dx)<1.69&&dz>=-10.65&&dz< -9.2)return lerp(landY(x,inn.z-10.8),inn.y,sat((dz+10.8)/1.6));
  if(isIce()&&fishingWater(x,z,.04))return .069;
- if(ratio(x,z)<1.003||ratio(x,z)>3.7&&!inTownClearing(x,z))return null;
+ if(cliffHit(x,z)||ratio(x,z)<1.003||ratio(x,z)>3.7&&!inTownClearing(x,z))return null;
  if(plazaLots.some(([dx,dz])=>Math.abs(x-v.town.x-dx)<2.76&&Math.abs(z-v.town.z-dz)<2.03))return null;
- for(const k of ["home","restaurant"]){let p=v[k];if(Math.abs(x-p.x)<(k==="home"?2.83:4.04)&&Math.abs(z-p.z)<(k==="home"?2.25:2.53))return null;}
+ for(const k of ["home","restaurant"]){let p=v[k];if(Math.abs(x-p.x)<(k==="home"?2.43:4.04)&&Math.abs(z-p.z)<(k==="home"?1.43:2.53))return null;}
  return landY(x,z);
 }
 function goPlace(key){
@@ -6210,7 +6963,12 @@ function goPlace(key){
   if(y===null){z=p.z+dz;y=walkHeight(x,z);}
  }else{y=.72;}
  if(y===null){say("Podejdź do tego miejsca wzdłuż brzegu.");return;}
- Object.assign(me,{x,z,y,a:key==="pier"?0:Math.PI});cam=me.a+(key==="camp"?.72:0);pitch=key==="camp"?1.53:0;
+ Object.assign(me,{x,z,y,a:key==="pier"?0:Math.PI});cam=me.a;pitch=0;
+ if(key==="camp"){
+  const tx=p.x+(life.owned.includes("grill")?.87:0),tz=p.z+.17;
+  me.a=cam=Math.atan2(tx-x,z-tz);
+  pitch=(Math.atan2(y+1.68-p.y-.52,Math.hypot(tx-x,tz-z))-.095)/.31;
+ }
  closeBook();if(key==="restaurant")enterInn();else if(key==="town")say(v.town.label+" · "+villageEvent());else if(key!=="pier")openBook(key);else say("Jesteś na pomoście.");
 }
 function interact(){
@@ -6268,7 +7026,7 @@ function move(dt){
 }
 function fishingWater(x,z,margin){
  if(privatePier(x,z,margin)||reedHit(x,z,margin)||!lakeWater(x,z,margin)||landY(x,z)>.003)return false;
- if(life.lake===2&&z<-.77*lake().rz+2.4+margin)return false;
+ if(life.lake===2&&z<damLevel()+Math.max(2.4,damClearance(x))+margin)return false;
  if(Math.abs(x)<1.98+margin&&z>v.tip-.1-margin)return false;
  return true;
 }
@@ -6431,12 +7189,7 @@ function makeScene(t){
   anglersAtWork(m,x,landY(x,z),z,face,[0x8d674e,0x65777d,0x8a814e][i],false,19+i,t);
  }
  if(life.gear.boat&&!isIce()){m.at(boat.x,.04+Math.sin(t*1.7)*.027,boat.z,boat.a);boatDetail(m,life.gear.boat==="silnik",t,Math.abs(boat.speed)>.5);}
- if(life.owned.includes("grill")){
-  m.at(v.camp.x+1.65,v.camp.y,v.camp.z+.2);m.material=29;
-  m.box(0,.64,0,.85,.31,.56,0x464940);
-  for(let i=-3;i<=3;i++)m.pole([i*.105,.96,-.27],[i*.105,.96,.27],.018,.018,0x999887,4);
-  for(const k of [-1,1])for(const j of [-1,1])m.pole([k*.31,.68,j*.21],[k*.4,0,j*.27],.036,.036,0x6a6a5e);
- }
+ drawGrill(m,t);
  m.at(v.camp.x,v.camp.y,v.camp.z);
  m.material=4;
  for(let i=0;i<5;i++)m.pole([Math.sin(i*2.3)*.19,.18,Math.cos(i*2.2)*.15],[Math.sin(t*3+i)*.11,.49+.24*(1+Math.sin(t*5+i)),Math.cos(i)*.1],.13,0,i%2?0xfbb84b:0xda7031,5);
@@ -6484,7 +7237,7 @@ function makeScene(t){
    m.ring(p.x,.037,p.z,.073*size,.057*size,0xf4dd9e);
   }
  }
- expeditionScene(m,t);wildScene(m,t);partnerMesh(m,t);resetStreet();holidayScene(m,t);drawWildlife(m,t);drawCampDog(m,t);
+ spillway(m,t);expeditionScene(m,t);wildScene(m,t);partnerMesh(m,t);resetStreet();holidayScene(m,t);drawWildlife(m,t);drawCampDog(m,t);
  drawVillagers(m,t);
  townPeople(m,t);drawCycles(m,t);peopleShadows();
  if(!photoPending&&!inMenu)drawRoute(m);
@@ -6498,7 +7251,7 @@ function cameraView(){
 const btn=(text,action,disabled=false,cls="")=>`<button class="${cls}" data-do="${action}" ${disabled?"disabled":""}>${text}</button>`;
 const row=(title,desc,buttons="")=>`<div class="row"><div><b>${title}</b><small>${desc}</small></div>${buttons}</div>`;
 const chipBar=(entries,current,action)=>'<div class="chips">'+entries.map(([id,label])=>btn(label,action+"|"+id,false,id===current?"on":"")).join("")+'</div>';
-const titles={home:"Dom rybaka",shop:"Skład wędkarski",quests:"Zlecenia rybaka",restaurant:"Pod Wiosłem",camp:"Obóz nad wodą",sleep:"Wybierz godzinę pobudki",map:"Mapa okolicy",bag:"Twój plecak",guide:"Poradnik wędkarza",bait:"Pudełko z przynętami",pier:"Przystań",catch:"Ryba w podbieraku"};
+const titles={home:"Stoisko rybaka",shop:"Skład wędkarski",quests:"Zlecenia rybaka",restaurant:"Pod Wiosłem",camp:"Obóz nad wodą",sleep:"Wybierz godzinę pobudki",map:"Mapa okolicy",bag:"Twój plecak",guide:"Poradnik wędkarza",bait:"Pudełko z przynętami",pier:"Przystań",catch:"Ryba w podbieraku"};
 let guideTab="start";
 Object.assign(titles,{town:"Plac wiejski",saves:"Zapisy gry",awards:"Osiągnięcia",fresh:"Nowa wyprawa",overwrite:"Zastąpić zapis?"});
 function openBook(k){
@@ -6512,7 +7265,8 @@ function closeBook(){if(book.open)book.close();where="";keys.clear();held=false;
 function drawBook(){
  $("bookTitle").textContent=ui(where==="home"?localInn().home:where==="restaurant"?localInn().name:titles[where]);$("bookKicker").textContent=ui(lake().name+" · "+clockText()+" · "+zl(life.cash));
  let html=summerPage();
- if(where==="graphics")html="<p>"+L("Ta przeglądarka nie uruchomiła grafiki WebGL. Otwórz grę bezpośrednio w Safari lub Chrome z włączonym przyspieszeniem grafiki.","WebGL could not start. Open the game directly in Safari or Chrome with hardware acceleration enabled.")+"</p>"+btn(L("Wróć do menu","Return to menu"),"back",false,"solid");
+ if(where==="shortcuts")html=keyReference();
+ else if(where==="graphics")html="<p>"+L("Ta przeglądarka nie uruchomiła grafiki WebGL. Otwórz grę bezpośrednio w Safari lub Chrome z włączonym przyspieszeniem grafiki.","WebGL could not start. Open the game directly in Safari or Chrome with hardware acceleration enabled.")+"</p>"+btn(L("Wróć do menu","Return to menu"),"back",false,"solid");
  else if(where==="records")html=fishingLog();
  else if(where==="mix")html=mixerPage();
  else if(where==="saves"){html=savePanel();}
@@ -6543,7 +7297,7 @@ function drawBook(){
    html+=row(name,desc+" · "+n+"/"+num+" · "+zl(reward),btn(paid?"Odebrano":"Odbierz","reward|"+id,paid||n<num));
   }
  }else if(where==="pier"){
-  html="<p>Twoja łódź będzie czekać przy prawej burcie pomostu. Po klucze zajdź do domu rybaka.</p>"+btn("Idź do domu rybaka","go|home",false,"solid");
+  html="<p>Twoja łódź będzie czekać przy prawej burcie pomostu. Po klucze zajdź do stoiska rybaka.</p>"+btn("Idź do stoiska rybaka","go|home",false,"solid");
  }else if(where==="restaurant"){
   const s=specials[life.lake];
   html=btn("Wróć do sali","back")+"<h3>Dziś w gospodzie</h3>"+row(s.name,s.description+" · +"+s.energy+" energii",btn("Zamów · "+zl(s.price),"special",life.cash<s.price||life.energy>=100&&life.summer.hunger<1))+"<h3>Piwo na miejscu</h3>";
@@ -6560,7 +7314,7 @@ function drawBook(){
   html="<p>Przy namiotach pali się ognisko. Na kamieniach jest miejsce na puszkę.</p>"+
   row("Namiot","Wybierz porę pobudki i odzyskaj energię.",btn("Idź spać","open|sleep"))+
   row("Ognisko","Puszki w plecaku: "+life.food.tin+". Podgrzanie jednej zajmuje 5 minut.",btn("Podgrzej puszkę","heat",life.food.tin<1,"solid"))+
-  row("Składany grill",life.owned.includes("grill")?"Rozstawiony przy namiocie. Pieczenie trwa 15 minut.":"Składany grill kupisz w domu rybaka za 78 zł.",life.owned.includes("grill")?"":btn("Idź do rybaka","go|home"));
+  row("Składany grill",life.owned.includes("grill")?"Rozstawiony przy namiocie. Pieczenie trwa 15 minut.":"Składany grill kupisz na stoisku rybaka za 78 zł.",life.owned.includes("grill")?"":btn("Idź do rybaka","go|home"));
   if(life.owned.includes("grill")){
    if(!life.fish.length)html+="<p>Do pieczenia potrzebujesz surowej ryby.</p>";
    life.fish.forEach((e,i)=>html+=row(fish[e.id][0],kg(e.mass),btn("Upiecz rybę","cook|"+i)));
@@ -6576,12 +7330,12 @@ function drawBook(){
   html=mapIntro(html);
   for(const id of mapPlaces){
    const p=v[id],blocked=me.aboard||phase!=="idle",named=["restaurant","home","town"].includes(id);
-   html+=row((mapPlaces.indexOf(id)+1)+". "+p.label,(id==="home"?"Dom rybaka · ":id==="restaurant"?"Restauracja · ":id==="town"?"Osada · "+villageEvent()+" · ":"")+"Około "+Math.round(Math.hypot(me.x-p.x,me.z-p.z))+" m",(named?btn("Prowadź pieszo","route|"+id,blocked):"")+btn("Przejdź","go|"+id,blocked));
+   html+=row((mapPlaces.indexOf(id)+1)+". "+p.label,(id==="home"?"Stoisko rybaka · ":id==="restaurant"?"Restauracja · ":id==="town"?"Osada · "+villageEvent()+" · ":"")+"Około "+Math.round(Math.hypot(me.x-p.x,me.z-p.z))+" m",(named?btn("Prowadź pieszo","route|"+id,blocked):"")+btn("Przejdź","go|"+id,blocked));
   }
-  html+="<h3>"+L("Kładki w trzcinach","Reed jetties")+"</h3>";
+  html+="<h3>"+(life.lake?ui(lake().name)+" · "+L("Łowiska","Fishing spots"):L("Kładki w trzcinach","Reed jetties"))+"</h3>";
   for(const site of reedDocks()){
    const p=site.at(site.end);
-   html+=row("ABCD"[site.i]+" · "+reedName(site),Math.round(Math.hypot(me.x-p.x,me.z-p.z))+" m",btn("Przejdź","go|"+site.id,me.aboard||phase!=="idle"));
+   html+=row("ABCDEF"[site.i]+" · "+reedName(site),bankHint(site)+Math.round(Math.hypot(me.x-p.x,me.z-p.z))+" m",btn("Przejdź","go|"+site.id,me.aboard||phase!=="idle"));
   }
   const marked=markedReport();if(marked)html+=row("Wskazówka ze stolika",fish[marked.id][0]+" · "+marked.spot+" · "+marked.period);
   html+="<h3>Na spacer lub rower</h3>"+row(trailNames[life.lake],"Z placu wyjedź na wschód. Szlak ze słupkami okrąża jezioro i wraca do tej samej drogi.");
@@ -6610,12 +7364,12 @@ function drawBook(){
  }else if(where==="guide"){
   html=chipBar([["start","Pierwszy połów"],["world","Życie nad wodą"],["fish","Atlas ryb"],["keys","Sterowanie"]],guideTab,"guideTab");
   if(guideTab==="start")html+="<h3>1. Znajdź miejsce</h3><p>Stań nad wodą. Obróć widok i ustaw odległość suwakiem. Jasny okrąg na jeziorze wskazuje miejsce rzutu.</p><h3>2. Obserwuj spławik</h3><p>Zarzuć spacją lub przyciskiem. Gdy spławik zanurkuje i pojawi się „Zatnij!”, naciśnij ponownie.</p><h3>3. Wyholuj rybę</h3><p>Przytrzymuj spację lub przycisk zwijania, aż wskazówka zbliży się do końca zielonego pola. Puść na chwilę i powtarzaj. Na zbyt mocnej żyłce ryba ją zerwie, a na luźnej spadnie z haczyka.</p>";
-  if(guideTab==="world")html+="<h3>Pierwsza łódka</h3><p>Za trzy płocie rybak wypłaca 115 zł. Dołóż pieniądze ze sprzedaży połowu lub rozlicz zlecenie „Pełna siatka”. Wiosłówka kosztuje 160 zł. Kup ją w składzie wędkarskim i wsiądź przy pomoście.</p><h3>Energia i siła</h3><p>Wiosłowanie i hol męczą. W restauracji kupisz kanapkę, puszkę fasolki lub rybę. Kanapkę zjesz od razu z plecaka. Puszkę podgrzej na ognisku. Do pieczenia ryb kup grill i podejdź do namiotów. Każdy udany połów daje doświadczenie i rozwija siłę.</p><h3>Sen i sąsiedzi</h3><p>W namiocie i w domu rybaka wybierz godzinę pobudki. Inne gatunki żerują o świcie (5–10), w dzień (10–17), wieczorem (17–21) i nocą (21–5). Żaglówki oraz łodzie miejscowych mają własne trasy. Omiń je podczas pływania.</p>";
+  if(guideTab==="world")html+="<h3>Pierwsza łódka</h3><p>Za trzy płocie rybak wypłaca 115 zł. Dołóż pieniądze ze sprzedaży połowu lub rozlicz zlecenie „Pełna siatka”. Wiosłówka kosztuje 160 zł. Kup ją w składzie wędkarskim i wsiądź przy pomoście.</p><h3>Energia i siła</h3><p>Wiosłowanie i hol męczą. W restauracji kupisz kanapkę, puszkę fasolki lub rybę. Kanapkę zjesz od razu z plecaka. Puszkę podgrzej na ognisku. Do pieczenia ryb kup grill i podejdź do namiotów. Każdy udany połów daje doświadczenie i rozwija siłę.</p><h3>Sen i sąsiedzi</h3><p>W namiocie i na stoisku rybaka wybierz godzinę pobudki. Inne gatunki żerują o świcie (5–10), w dzień (10–17), wieczorem (17–21) i nocą (21–5). Żaglówki oraz łodzie miejscowych mają własne trasy. Omiń je podczas pływania.</p>";
   if(guideTab==="fish")for(const l of lakes){html+="<h3>"+l.name+"</h3>";for(const id of l.fish){let f=fish[id];html+=row(f[0]+" · trudność "+fishRanks[id]+"/5",f[4].split(" ").join(" · ")+" / "+stock[f[5]][0]+(id==="sum"?" / tylko z łodzi w głębi jeziora":""));}}
-  if(guideTab==="keys")html+="<p><b>WASD</b> — chodzenie. Na łodzi W i S sterują prędkością, A i D skręcają.</p><p><b>Ruch myszy lub strzałki</b> — obrót kamery. Przytrzymaj Alt, żeby używać kursora bez obracania widoku. L włącza swobodne rozglądanie się bez granic ekranu, Esc zwalnia kursor.</p><p><b>Spacja</b> — rzut, zacięcie lub przytrzymanie do holu.</p><p><b>E</b> — skorzystaj z miejsca obok postaci. <b>M</b> — mapa i przejścia. <b>I</b> — plecak. <b>H</b> — poradnik. <b>Esc</b> — zamknij okno.</p><p>Na ekranie dotykowym do kierowania postacią lub łodzią służy okrągły drążek.</p>";
+  if(guideTab==="keys")html+=keyReference();
  }
  if(where==="bag"&&bagTab==="stats")html+=row("Stan postaci",buzzLabel())+row("Pogoda",weatherAt().name+" · "+lake().region);
- if(where==="guide"&&guideTab==="world")html+="<h3>Pogoda i woda</h3><p>Obserwuj szuwary, fale i niebo. W trakcie dnia nadciągają chmury, deszcz i mgła. Na Trzcinowym opływaj wysepki, a na Głębokim trzymaj się jeziora przed zaporą.</p><h3>Rower i osada</h3><p>Składak kosztuje 240 zł w domu rybaka. Wsiadaj i zsiadaj klawiszem B albo przyciskiem roweru. W osadzie od 10:00 działa targ, a o 18:00 na plac wychodzą tancerze.</p><h3>Przy stoliku</h3><p>Na mapie wybierz gospodę i „Prowadź pieszo”. Idź po złotych śladach do drzwi. W sali zajmij krzesło, wybierz rozmówcę i zapytaj o ryby. Zaznaczone łowisko pojawi się na mapie i na wodzie do końca bieżącej pory żerowania.</p><h3>Kolejne jeziora</h3><p>Trzcinowe wymaga dwóch rozliczonych zleceń i 450 zł w portfelu. Głębokie wymaga czterech i 1200 zł. Pieniądze zachowujesz.</p><h3>W gospodzie</h3><p>Na tablicy czeka inne danie w każdej okolicy. Basia nalewa jasne pełne i porter bałtycki. Stan upojenia sprawdzisz w plecaku. Po piwie postać kołysze się i trudniej utrzymuje kierunek. Efekt słabnie w miarę upływu czasu, także podczas snu.</p>";
+ if(where==="guide"&&guideTab==="world")html+="<h3>Pogoda i woda</h3><p>Obserwuj szuwary, fale i niebo. W trakcie dnia nadciągają chmury, deszcz i mgła. Na Trzcinowym opływaj wysepki, a na Głębokim trzymaj się jeziora przed zaporą.</p><h3>Rower i osada</h3><p>Składak kosztuje 240 zł na stoisku rybaka. Wsiadaj i zsiadaj klawiszem B albo przyciskiem roweru. W osadzie od 10:00 działa targ, a o 18:00 na plac wychodzą tancerze.</p><h3>Przy stoliku</h3><p>Na mapie wybierz gospodę i „Prowadź pieszo”. Idź po złotych śladach do drzwi. W sali zajmij krzesło, wybierz rozmówcę i zapytaj o ryby. Zaznaczone łowisko pojawi się na mapie i na wodzie do końca bieżącej pory żerowania.</p><h3>Kolejne jeziora</h3><p>Trzcinowe wymaga dwóch rozliczonych zleceń i 450 zł w portfelu. Głębokie wymaga czterech i 1200 zł. Pieniądze zachowujesz.</p><h3>W gospodzie</h3><p>Na tablicy czeka inne danie w każdej okolicy. Basia nalewa jasne pełne i porter bałtycki. Stan upojenia sprawdzisz w plecaku. Po piwie postać kołysze się i trudniej utrzymuje kierunek. Efekt słabnie w miarę upływu czasu, także podczas snu.</p>";
  if(where==="catch"&&awardToast){html+='<p class="awardSummary">Zdobyte osiągnięcie · '+awardToast+"</p>";awardToast="";}
  if(where==="guide"&&guideTab==="keys")html+="<p><b>Na telefonie</b> lewy drążek służy do ruchu, a przeciągnięcie po jeziorze obraca kamerę. Przytrzymaj duży przycisk, aby zwijać żyłkę. Przycisk Menu otwiera zapisy i osiągnięcia.</p>";
  if(where==="guide"&&guideTab==="keys")html+="<p>Na telefonie dotknij „Schowaj wędkę” lub „Wyjmij wędkę”. Na komputerze naciśnij R. Schowanie zarzuconego zestawu zwija żyłkę. Podczas brania i holu dokończ połów.</p>";
@@ -6766,7 +7520,8 @@ function lockerPanel(type){
  const s=life.summer,box=locker(type),car=type==="boot";
  let out="";
  if(!car){
-  out+=row(L("Domek nad wodą","Lakeside cottage"),housing()==="owned"?L("Własność","Owned"):sheltered()?Math.ceil(housing()-timeAt())+" h":L("Rzeczy zostają w schowku po wygaśnięciu najmu.","Stored fish remain after the lease expires."),btn(L("Wynajmij","Rent")+" · 35 zł","lease",sheltered()||life.cash<35)+btn(L("Kup","Buy")+" · 650 zł","buyHouse",life.cash<650||housing()==="owned"));
+  out+=row(L("Domek nad wodą","Lakeside cottage"),housing()==="owned"?L("Własność","Owned"):sheltered()?L("Pokój na placu · ","Village room · ")+Math.ceil(housing()-timeAt())+" h":L("Wynajem daje dostęp do pokoju i schowka na placu.","Rent a room and storage in the village."),btn(L("Wynajmij","Rent")+" · 35 zł","lease",sheltered()||life.cash<35)+btn(L("Kup","Buy")+" · 650 zł","buyHouse",life.cash<650||housing()==="owned"));
+  if(housing()!=="owned")out+='<p>'+ui(lake().name)+' · '+L("Po zakupie nad brzegiem pojawią się domek i prywatny pomost. Cena dotyczy tylko tego jeziora.","Buying adds a cabin and a private pier at this lake only.")+'</p>';
   if(box)out+=row(L("Łóżko i piec","Bed and stove"),L("Wysusz ubranie i prześpij się.","Dry your coat and get some sleep."),btn(L("Ogrzej się","Warm up"),"warm")+btn(L("Śpij","Sleep"),"open|sleep"));
  }
  if(box){
@@ -6837,7 +7592,7 @@ function summerAction(op,id){
  case "warm":if(where==="camp"||where==="cottage"&&sheltered()){passTime(.25);s.temp=36.7;s.wet=0;}break;
  case "buyEstate":if(where==="town"&&!life.owned.includes("kombi")&&pay(stock.kombi[2])){s.parked={...streetCar(),lake:life.lake};life.owned.push("kombi");}break;
  case "lease":if(where==="cottage"&&!sheltered()&&pay(35))s.houses[life.lake]=timeAt()+24;break;
- case "buyHouse":if(where==="cottage"&&housing()!=="owned"&&pay(650)){s.houses[life.lake]="owned";eng.rebuild();}break;
+ case "buyHouse":if(where==="cottage"&&housing()!=="owned"&&pay(650)){s.houses[life.lake]="owned";eng.rebuild();sceneTick=-1;say(L("Domek i prywatny pomost są już na mapie.","Your cabin and private pier are on the map."));}break;
  case "pack":case "unpack":{
   if(!["boot","cottage"].includes(where))return true;
   const box=locker(where);if(!box)return true;
@@ -7571,9 +8326,9 @@ const hasAuto=()=>life.owned.includes("kombi")||life.owned.includes("4x4");
 const isSUV=()=>life.owned.includes("4x4")&&life.vehicle!=="kombi";
 function freeTrip(){
  const d=newLife();
- Object.assign(d,{free:true,worldScale,openLakes:[0,1,2],owned:Object.keys(stock),vehicle:"4x4",cash:500,tutorial:false,firstBoat:false});
+ Object.assign(d,{free:true,worldScale,openLakes:[0,1,2],owned:Object.keys(stock),vehicle:"4x4",cash:2450,deedsVersion:1,tutorial:false,firstBoat:false});
  Object.assign(d.gear,{boat:"silnik",rod:"glebia",reel:"wicher",line:"mocna",hook:"kuty"});
- Object.assign(d.summer,{card:true,hunger:0,thirst:0,houses:{0:"owned",1:"owned",2:"owned"},feed:99});
+ Object.assign(d.summer,{card:true,hunger:0,thirst:0,houses:{},feed:99});
  return d;
 }
 function refreshFree(){life.energy=100;Object.assign(life.summer,{thirst:0,hunger:0,wet:0,temp:36.7});}
@@ -7690,7 +8445,7 @@ function tripKey(k){
  if(k==="KeyQ")secondRod();
  else if(k==="KeyF")toggleChair();
  else if(k==="KeyG"&&me.driving&&isSUV())tripAction("low");
- else if(k==="KeyJ")openBook("expedition");
+
  else return false;
  return true;
 }
@@ -7727,7 +8482,7 @@ function tripBook(html){
  const guide=row(two,tips)+row(L("Kierunek holu","Steering"),L("Trzymaj A lub D zgodnie ze strzałką, przeciwnie do ucieczki ryby. Na telefonie użyj drążka. Zwalniaj kołowrotek przy skokach napięcia.","Hold A or D in the arrow direction, against the fish. Use the joystick on mobile. Ease off when tension rises."))+
  row(L("Podwodny świat","Underwater"),L("Z łodzi obserwuj profil dna i echa ryb w promieniu 8 m. Na mapie włącz izobaty. Co trzecia wypuszczona ryba daje reputację.","View the bottom and echoes within 8 m on a boat. Toggle depth contours on the map. Every third release earns reputation."));
  if(where==="expedition"){
-  html='<section class="tripTitle"><small>NA HACZYKU  /  3.0</small><h3>'+L("Tajemnice Głębin","Secrets of the Deep")+'</h3>'+L(life.free?"Tryb swobodny · osobny zapis, bez głodu, pragnienia i zmęczenia.":"Kariera · postęp i zakupy zapisują się osobno.",life.free?"Free fishing · separate save, no hunger, thirst or fatigue.":"Career · separate progress and purchases.")+'</section>';
+  html='<section class="tripTitle"><small>NA HACZYKU  /  3.2.2</small><h3>'+L("Tajemnice Głębin","Secrets of the Deep")+'</h3>'+L(life.free?"Tryb swobodny · osobny zapis, bez głodu, pragnienia i zmęczenia.":"Kariera · postęp i zakupy zapisują się osobno.",life.free?"Free fishing · separate save, no hunger, thirst or fatigue.":"Career · separate progress and purchases.")+'</section>';
   html+=tripLinks()+row(L("Fotel nad wodą","Fishing chair"),L("F · usiądź lub wstań","F · sit or stand"),btn(me.chair?L("Wstań","Stand up"):L("Usiądź","Sit down"),"chair",me.aboard||me.room||me.driving||me.cycling||!!trophy||["fight","bite"].includes(phase)))+
    row(L("Sygnalizatory brań","Bite alarms"),L("Wędka 1 · dwa sygnały, wędka 2 · trzy","Rod 1 · two beeps, rod 2 · three"),btn(life.bells===false?L("Włącz","Enable"):L("Wycisz","Mute"),"bell"))+
    row(L("Echosonda","Sonar"),L("Automatycznie po wejściu do łodzi","Automatic on board"),btn(life.sonar===false?L("Włącz","Enable"):L("Wyłącz","Disable"),"sonar"));
@@ -7737,7 +8492,7 @@ function tripBook(html){
   }
   html+=guide+btn(L("Wracaj nad wodę","Back to the lake"),"back",false,"solid");
  }
- if(where==="guide"&&guideTab==="start")html+=guide+row("3.0",L("J · ustawienia wyprawy. F · fotel. Na placu kupisz terenówkę 4×4. C · wsiądź, G · reduktor. Własny domek i pomost znajdziesz na mapie.","J · settings. F · chair. Buy the 4×4 at the square. C · enter, G · low gear. Find your cottage and pier on the map."));
+ if(where==="guide"&&guideTab==="start")html+=guide+row("3.2.2",L("J · ustawienia wyprawy. F · fotel. Na placu kupisz terenówkę 4×4. C · wsiądź, G · reduktor. Kup domek na placu, aby na mapie pojawił się prywatny pomost.","J · settings. F · chair. Buy the 4×4 at the square. C · enter, G · low gear. Find your cottage and pier on the map."));
  if(where==="catch"&&life.fish.includes(latest))html+='<div class="center">'+btn(L("Wypuść do jeziora","Release fish"),"release",false,"solid")+'</div>';
  if(where==="town"||where==="phone"||where==="bag"&&bagTab==="gear"){
   if(life.owned.includes("4x4"))html+=row(L("Terenówka 4×4","Off-road 4×4"),L("C · wsiądź, G · reduktor","C · enter, G · low gear"),btn("4×4","vehicle|4x4",isSUV()||me.driving)+(life.owned.includes("kombi")?btn("Kombi","vehicle|kombi",!isSUV()||me.driving):""));
@@ -7786,12 +8541,16 @@ function retreat(){
  const dx=-x/len,dz=-z/len,a=Math.atan2(dx,-dz);
  const at=(u,d)=>({x:x+dx*d-dz*u,z:z+dz*d+dx*u});
  const uv=(X,Z)=>({u:-(X-x)*dz+(Z-z)*dx,d:(X-x)*dx+(Z-z)*dz});
- const p=at(0,-8),y=landY(p.x,p.z)+.49;
+ const p=at(0,-8);
+ let y=landY(p.x,p.z)+.49;
+ for(let u=-3.4;u<=3.41;u+=.4)for(let d=-11.1;d<=-4.9;d+=.3){
+  const pt=at(u,d);y=Math.max(y,landY(pt.x,pt.z)+.22);
+ }
  const deck=d=>lerp(.68,y,sat((1-d)/6));
  const site={x,z,a,at,uv,y,deck};sitesByLake.set(life.lake,site);return site;
 }
 function nearHouse(x,z,pad=0){const {u,d}=retreat().uv(x,z);return Math.abs(u)<3.54+pad&&Math.abs(d+8)<3.52+pad;}
-function inCabin(x,z){const {u,d}=retreat().uv(x,z);return Math.abs(u)<3.02&&d< -4.5&&d> -10.8;}
+function inCabin(x,z){if(housing()!=="owned")return false;const {u,d}=retreat().uv(x,z);return Math.abs(u)<3.02&&d< -4.5&&d> -10.8;}
 function privatePier(x,z,pad=0){
  if(housing()!=="owned")return false;
  const {u,d}=retreat().uv(x,z);
@@ -7824,7 +8583,7 @@ function buildRetreat(m){
  m.at(p.x,0,p.z,p.a);m.material=2;
  for(let i=0;i<52;i++){
   const d=-5+i*.25,w=d>=5?2.16:1.04;
-  m.box(0,p.deck(d+.125)-.11,-d-.125,w*2,.11,.243,[0xbc8a58,0xb38054,0xad7951][i%3]);
+  board(m,0,-.11,-d-.125,w*2,.11,.243,[0xbc8a58,0xb38054,0xad7951][i%3],(_,Z)=>p.deck(-Z));
  }
  for(const k of [-1,1]){
   for(let i=-5;i<=8;i+=2){
@@ -7840,7 +8599,10 @@ function buildRetreat(m){
  m.at(p.x,y,p.z,p.a);
  for(let i=0;i<27;i++)m.box(-3.24+i*.249,-.15,8,.244,.15,6,0xb78456);
  for(const k of [-1,1]){
-  for(const z of [5.18,6.65,10.76])m.box(k*3.09,-2,z,.17,4.52,.17,post);
+  for(const z of [5.18,6.65,10.76]){const pt=p.at(k*3.09,-z),base=landY(pt.x,pt.z)-y-.23;
+   m.box(k*3.09,base,z,.17,2.52-base,.17,post);
+   m.material=26;m.box(k*3.09,base-.12,z,.36,-base-.27,.36,0x817d72);m.material=2;
+  }
   m.box(k*3.09,.86,5.91,.1,.085,1.48,post);
   for(let i=0;i<14;i++){
    const h=i*.18,c=i%2?0x9b6242:0xa87048;
@@ -7858,7 +8620,7 @@ function buildRetreat(m){
   m.material=30;m.box(k*2,.91,6.61,1.35,1.07,.025,0x354854);
   m.material=2;
   for(let i=0;i<7;i++)m.box(k*3.09,.04,5.25+.2*i,.055,.82,.055,trim);
-  m.material=26;m.box(k*3.09,-1.82,5.18,.38,1.63,.37,0x9c937d);
+  m.box(k*3.09,-.29,8,.21,.17,6.08,post);
   m.material=2;
   for(const j of [5.18,6.55])m.pole([k*3.09,1.82,j],[k*2.52,2.48,j],.056,.059,post,8);
   m.material=10;
@@ -8236,7 +8998,7 @@ function mapIntro(html){
  const label=depthLayer?L("Ukryj głębokości","Hide depths"):L("Pokaż głębokości","Show depths");
  const y=depthAt(me.x,me.z);
  return html.replace('</div><h3>',btn(label,"depth")+'</div><p class="depthLabel">'+L("Głębokość","Depth")+' · 0–'+(-lakeBed(0)).toFixed(1)+' m'+(y?'   /   '+L("Tutaj","Here")+' '+y.toFixed(1)+' m':'')+'</p>'+
- (housing()==="owned"?homeRow():row(L("Własna przystań","Private jetty"),L("Kup domek na placu, aby odblokować prywatny pomost.","Buy the cottage at the square for a private pier."),btn("650 zł","shopDoor|cottage",me.aboard||phase!=="idle")))+'<h3>');
+ (housing()==="owned"?homeRow():row(L("Własna przystań","Private jetty"),L("Kup domek na placu, aby odblokować prywatny pomost.","Buy the cottage at the square for a private pier."),btn(L("Oferta · 650 zł","Details · 650 zł"),"shopDoor|cottage",me.aboard||phase!=="idle")))+'<h3>');
 }
 function secondMesh(m,t){
  const s=life.spare,angle=Math.atan2(s.x-me.x,me.z-s.z),k=s.number===1?1:-1;
@@ -8352,6 +9114,7 @@ function blendNature(force=false){
  const w=weatherAt(),hr=life.time,night=1-sat(Math.min(hr-4.9,21.2-hr)/1.53);
  const near=me.aboard?1:sat((1.32-ratio(me.x,me.z))*3.8,.12,1);
  const quiet=(me.room?.085:me.driving?.44:1)*(book.open&&where!=="mix"?.5:inMenu?.74:1);
+ mixDischarge(sound.ctx,sound.buses.nature,now,quiet);
  const vol={shore:(.15+.62*near)*(1-.89*night)*(1-.56*w.rain),night:night*.76*(1-.48*w.rain),rain:w.rain*.52};
  for(const [id,layer] of Object.entries(sound.layers)){
   layer.gain.setTargetAtTime(quiet*vol[id],now,.42);
@@ -8810,13 +9573,13 @@ function reefFloor(){
   const r=seeded(544+life.lake);
   m.material=1;
   const point=(i,j)=>{const x=i*.3,z=j*.3;return [x,.013*Math.sin(5*x+z*2)+.034*Math.cos(z*5+x)*sat(-z)+.16*sat(-z-1.6)*Math.sin(2.2*x+z)+.057*Math.max(0,-z-1),z];};
-  for(let i=-16;i<16;i++)for(let j=-19;j<4;j++)m.quad(point(i,j),point(i,j+1),point(i+1,j+1),point(i+1,j),0xa8976d,.84+.21*r());
+  for(let i=-16;i<16;i++)for(let j=-19;j<4;j++)m.quad(point(i,j),point(i,j+1),point(i+1,j+1),point(i+1,j),[0xa8976d,0x897850,0x82858a][life.lake],.84+.21*r());
   m.material=26;for(let i=0;i<248;i++){
-   const x=r()*4-2,z=r()*3.24-2.84,d=.009+(.063+.15*sat(-z-1))*r()**4;
-   m.oval(...point(x/.3,z/.3),d,d*(.25+.53*r()),d*(.74+.58*r()),[0x777569,0x928563,0xb6ab8e,0x544e3a][i%4],6);
+   const x=r()*4-2,z=r()*3.24-2.84,d=.009+(.063+.15*sat(-z-1))*r()**4*(life.lake===2?1.84:.93);
+   m.oval(...point(x/.3,z/.3),d,d*(.25+.53*r()),d*(.74+.58*r()),(life.lake===2?[0x647881,0x868988,0x999e9c,0x424d50]:[0x777569,0x928563,0xb6ab8e,0x544e3a])[i%4],6);
   }
   m.material=0;
-  for(let i=0;i<54;i++){
+  for(let i=0;i<[54,72,17][life.lake];i++){
    const x=(r()<.5?-1:1)*(.34+r()*1.8),z=-.49-r()*2.5;
    for(let j=0;j<4;j++){
     const height=.16+r()**2*.91,p=r()*6.28;
@@ -8903,10 +9666,11 @@ function natureSound(){
  fieldPan=0;
 }
 function drawTent(m,t,h){
- m.at(h.x,h.y,h.z,h.a);m.material=6;
+ const height=bivouacBase(h),floor=height(0,0);
+ m.at(h.x,floor,h.z,h.a);m.material=15;
  const col=[0x86552c,0x646e40,0x526557][life.decor||0];
  for(const k of [-1,1]){
-  const p=(u,z)=>[k*u*1.12,-.07+1.57*Math.cos(u*1.57),z];
+  const p=(u,z)=>[k*u*1.12,-.06+1.57*Math.cos(u*1.57)+u*(height(k*u*1.12,z)-floor),z];
   for(let j=0;j<7;j++){
    const a=j/7,b=(j+1)/7;
    m.quad(p(a,-1),p(a,1),p(b,1),p(b,-1),col,1-.043*j);
@@ -8914,18 +9678,29 @@ function drawTent(m,t,h){
    m.tri(p(a,-1),p(b,-1),[0,0,-1],j<4?0x232820:col);
    for(const z of [-1,0,1])m.pole(p(a,z),p(b,z),.014,.014,0xd4c59c,5);
   }
-  m.pole(p(.29,-1),[k*1.6,.01,-1.46],.006,.006,0xddb16b,4);
+  const peg=[k*1.6,height(k*1.6,-1.46)-floor+.028,-1.46];
+  m.pole(p(.29,-1),peg,.006,.006,0xddb16b,4);
+  m.pole(add(peg,[0,-.17,0]),add(peg,[0,.034,0]),.014,.013,0x434a46,6);
  }
- m.at(h.x,h.y,h.z,h.a);m.material=26;
- for(let j=0;j<11;j++)m.oval(1.81+.37*Math.sin(j*.571),.046,.37*Math.cos(j*.571),.139,.105,.115,0x807566,7);
+ m.at(h.x,height(1.81,0),h.z,h.a);m.material=26;
+ for(let j=0;j<11;j++){
+  const x=1.81+.37*Math.sin(j*.571),z=.37*Math.cos(j*.571);
+  m.oval(x,localSoil(m,x,z)+.043,z,.139,.105,.115,0x807566,7);
+ }
  m.material=2;
- for(let j=0;j<5;j++)m.pole([1.81+.35*Math.sin(j*1.26),.05,.35*Math.cos(j*1.26)],[1.81,.31,0],.06,.044,0x60432f);
+ for(let j=0;j<5;j++){
+  const x=1.81+.31*Math.sin(j*1.26),z=.31*Math.cos(j*1.26);
+  m.pole([x,localSoil(m,x,z)+.043,z],[1.81,.26,0],.06,.044,0x60432f);
+ }
  if(h.until>nowHour()){
   m.material=4;
   for(let j=0;j<7;j++)m.pole([1.81+.135*Math.sin(j),.105,.136*Math.cos(j)],[1.81+.072*Math.sin(t*4+j),.44+.129*Math.cos(j+t*5),.09*Math.sin(t+j)],.096,.001,0xff9633);
  }
  m.material=29;m.pole([1.81,.53,0],[1.81,.77,0],.142,.177,0x505150,14);
- for(let j of [-1,1])m.pole([1.81+.43*j,.005,0],[1.81,.918,0],.013,.013,0x43433b,5);
+ for(let j=0;j<3;j++){
+  const x=1.81+.49*Math.cos(j*TAU/3),z=.49*Math.sin(j*TAU/3);
+  m.pole([x,localSoil(m,x,z)-.037,z],[1.81,.918,0],.014,.014,0x43433b,6);
+ }
  m.pole([1.81,.918,0],[1.81,.76,0],.009,.009,0x45473c);
 }
 function pondLife(m,t){
@@ -9005,13 +9780,6 @@ function wildScene(m,t){
  if(hab()?.lake===life.lake)drawTent(m,t,hab());
  pondLife(m,t);meadow(m,t);
  m.at(0,0,0);m.material=0;
- if(!isIce()&&period(life.time)!=="noc")for(let j=0;j<21;j++){
-  const a=j*2.43+t*.41,x=me.x+4*Math.sin(a)+.21*Math.sin(t*2+j),z=me.z+4.5*Math.cos(a*.94+j),y=Math.max(landY(x,z),0)+.64+.37*Math.sin(a*3.47);
-  const b=j%3===0,s=b?.07:.048;
-  const w=Math.sin(t*(b?13:26)+j)*s,p=[x,y,z];
-  m.pole(p,[x,y,z+s*1.38],.005,.002,b?0x392c1c:0x156d83,4);
-  for(const k of [-1,1])m.quad(p,[x+k*s,y+w,z-.024],[x+k*s*.78,y+w,z+.043],[x,y,z+.04],b?(j%2?0xe9aa4c:0xffe6bc):0x99b7b1);
- }
  if(season()===2)for(let i=0;i<53;i++){
   const age=(t*.22+i*.717)%1,x=7*Math.sin(i*238.4)+age*1.2,z=v.tip+5*Math.sin(i*1.71),y=.028+Math.max(0,.8-age)*6;
   m.quad([x,y,z],[x+.062,y+.005,z-.041],[x+.14,y,z+.056],[x+.054,y+.012,z+.058],i%2?0xbe712d:0xcfa450);
@@ -9132,7 +9900,14 @@ function canPitch(){
   const u=x+1.52*Math.cos(a),d=z+1.52*Math.sin(a);
   if(walkHeight(u,d)==null||lakeWater(u,d,.01)||nearHouse(u,d,1)||Math.abs(landY(u,d)-landY(x,z))>.84)return false;
  }
- return {x,z,y:landY(x,z),a:cam+Math.PI,lake:life.lake};
+ const h={x,z,y:landY(x,z),a:cam+Math.PI,lake:life.lake},height=bivouacBase(h);
+ for(const [u,w] of [[0,0],[-1.6,-1.46],[1.6,-1.46],[-1.12,1],[1.12,1],[1.81,0],[2.30,0],[1.56,.43],[1.56,-.43]]){
+  const X=x+Math.cos(h.a)*u-Math.sin(h.a)*w,Z=z+Math.sin(h.a)*u+Math.cos(h.a)*w;
+  if(walkHeight(X,Z)==null||lakeWater(X,Z)||privatePier(X,Z,.25)||reedHit(X,Z,.25)||nearHouse(X,Z,.25)||Math.abs(height(u,w)-h.y)>.39)return false;
+  if(u>1.5&&w>-.5&&Math.abs(height(u,w)-height(1.81,0))>.12)return false;
+  if(Math.hypot(X-v.camp.x,Z-v.camp.z)<1.1||Math.hypot(X-v.camp.x-1.79,Z-v.camp.z-.38)<.85||Math.hypot(X-v.camp.x+2.5,Z-v.camp.z)<1.88||Math.hypot(X-v.camp.x+4,Z-v.camp.z-3.7)<1.61)return false;
+ }
+ return h;
 }
 function nowHour(){return life.day*24+life.time;}
 function campPanel(){
@@ -9158,7 +9933,7 @@ function modePanel(){
  const s=life.style||"classic",on=L("Wł.","On"),off=L("Wył.","Off");
  const toggle=(id,title,help,value)=>row(title,help,btn(value?on:off,"option|"+id,phase!=="idle"||expertMode()&&["manualNet","dive"].includes(id),value?"solid":""));
  const tips={expert:L("Brak mierników holu i kamery. Czytaj ruch szczytówki. Z podbierakiem wykonujesz ręczny manewr.","No gauges or dive camera. Watch the rod. Land manually with an equipped net."),relax:L("Łagodniejszy hol i dłuższe brania. Ukryj interfejs klawiszem H lub dotknij przycisku poniżej.","Gentle fights and longer bites. Press H or use the button below."),league:L("Wyniki połowów budują pozycję w lidze. Wybierz sponsora w zakładce ligi.","Catches earn league points. Pick a sponsor on the league page."),classic:L("Obserwuj przynętę, zatnij w złotym polu i prowadź rybę w zielonej strefie.","Watch the bait. Strike in gold and reel in green.")};
- return '<div class="tripTitle"><small>NA HACZYKU  /  3.0</small><h3>'+ui(lake().region)+' · '+ui(seasonNames[season()])+'</h3>'+ (life.survival?L("Biwak · 72 godziny","Camp · 72 hours"):tips[s])+'</div>'+
+ return '<div class="tripTitle"><small>NA HACZYKU  /  3.2.2</small><h3>'+ui(lake().region)+' · '+ui(seasonNames[season()])+'</h3>'+ (life.survival?L("Biwak · 72 godziny","Camp · 72 hours"):tips[s])+'</div>'+
  (life.survival?"":chipBar(tripStyles(),s,"style"))+
  (zen()?btn(L("Ukryj interfejs","Hide controls"),"hidehud",inMenu):"")+
  '<h3>'+L("Pora roku","Season")+'</h3>'+chipBar(seasonNames.map((x,i)=>[i,ui(x)]),season(),"season")+
@@ -9285,6 +10060,56 @@ function outdoorTick(dt){
  natureSound();
 }
 
+// A single registry powers both the keyboard and the clickable reference.
+const shortcuts=[
+ ["KeyT","T","phone","Telefon","Phone"],
+ ["KeyM","M","map","Mapa","Map"],
+ ["KeyI","I","bag","Plecak","Backpack"],
+ ["KeyJ","J","expedition","Wyprawa","Trip"],
+ ["KeyH","H","guide","Poradnik","Guide"],
+ ["KeyK","K","shortcuts","Skróty","Shortcuts"],
+ ["Digit1","1","bait","Przynęta i zestaw","Bait and rig"],
+ ["Digit2","2","records","Dziennik połowów","Catch log"],
+ ["Digit3","3","service","Warsztat","Workshop"],
+ ["Digit4","4","outdoor","Biwak","Camping"],
+ ["Digit5","5","decor","Domek i garaż","Cabin and garage"],
+ ["Digit6","6","myths","Wielka piątka","Big five"],
+ ["Digit7","7","pro","Liga wędkarska","League"],
+ ["Digit8","8","duo","Wspólne łowienie","Fish together"],
+ ["Digit9","9","awards","Osiągnięcia","Achievements"],
+ ["Digit0","0","saves","Zapisy gry","Saved games"],
+ ["KeyO","O","mix","Mikser dźwięku","Audio mixer"],
+ ["KeyY","Y","trip3","Tryby gry","Game modes"]
+];
+titles.shortcuts="Skróty klawiszowe";
+addEnglish(`Skróty klawiszowe|Keyboard shortcuts
+Skróty|Shortcuts
+Pokaż skróty|Show shortcuts`);
+const panelsByKey=new Map(shortcuts.map(([code,label,page])=>[code,page]));
+const fastPages=new Set(panelsByKey.values());
+function keyReference(){
+ const rows=(pl,en,entries)=>'<h3>'+L(pl,en)+'</h3><div class="keyGrid">'+entries.map(([key,p,e])=>'<div><kbd>'+key+'</kbd><span>'+L(p,e)+'</span></div>').join("")+'</div>';
+ return '<p>'+L("Naciśnij ponownie ten sam klawisz, aby zamknąć okno. Możesz też wybrać funkcję z listy.","Press the same key again to close its panel, or choose an item below.")+'</p>'+
+ '<div class="keyGrid keyLinks">'+shortcuts.filter(a=>a[2]!=="shortcuts").map(([,label,k,pl,en])=>'<button data-menu="'+k+'" aria-keyshortcuts="'+label+'"><kbd>'+label+'</kbd>'+L(pl,en)+'</button>').join("")+'</div>'+
+ rows("Ruch i kamera","Movement and camera",[
+ ["WASD","Ruch i prowadzenie","Move and steer"],["← ↑ ↓ →","Rozglądanie","Look around"],["Alt","Przytrzymaj, by pokazać kursor","Hold to show the cursor"],["L","Przechwyć lub zwolnij mysz","Lock or release mouse"],
+ ["E","Interakcja, łódź","Interact, boat"],["F","Fotel","Chair"],["B","Rower","Bicycle"],["C","Samochód","Car"],["G","Reduktor 4×4","Low gear"],["P","Zdjęcie","Photo"]])+
+ rows("Łowienie","Fishing",[
+ [L("Spacja","Space"),"Rzut, zacięcie, hol","Cast, strike, reel"],["R","Schowaj lub wyjmij wędkę","Stow or draw rod"],["− / +","Odległość rzutu","Casting distance"],["[ / ]","Hamulec","Drag"],["Q","Druga wędka","Second rod"],["Shift Q","Zwiń drugą wędkę","Pack second rod"],["X","Zwiń zestaw","Retrieve rig"],["U","Podciągnij przynętę","Twitch lure"],["Z","Powiększ spławik","Float zoom"],["N","Podbierak","Landing net"],["I","Po rzucie • widok pod wodą","After casting • dive camera"],["Shift I","Plecak również po rzucie","Backpack even after casting"],["Shift E","Echosonda na łodzi","Boat sonar"],["Shift H","Ukryj lub pokaż interfejs","Toggle interface"],["Shift O","Wycisz lub włącz dźwięk","Toggle sound"],["K","Skróty klawiszowe","Keyboard shortcuts"],["Esc","Zamknij okno lub otwórz menu","Close panel or open menu"]])+
+ '<p>'+L("W trybie Relaks klawisz H przełącza interfejs. Na ekranie dotykowym używaj drążka i przeciągaj palcem po wodzie, żeby obrócić kamerę.","In Relax mode H toggles the interface. On touchscreens use the joystick and swipe the lake to turn.")+'</p>';
+}
+function quickPanel(e){
+ if(inMenu||releaseTime>=0||book.open&&!fastPages.has(where))return false;
+ const page=panelsByKey.get(e.code);
+ if(!page||e.code==="KeyO"&&e.shiftKey)return false;
+ if(!book.open&&((e.code==="KeyI"&&cast&&!e.shiftKey)||(e.code==="KeyH"&&(zen()||bareScreen||e.shiftKey))))return false;
+ e.preventDefault();
+ if(e.repeat)return true;
+ if(book.open&&where===page)closeBook();
+ else {if(page==="guide")guideTab="start";openBook(page);book.scrollTop=0;$("content").scrollTop=0;}
+ return true;
+}
+
 function handle(action){
  const [op,id]=action.split("|");
  if(op==="mute"){toggleMix();return;}
@@ -9360,7 +10185,7 @@ function handle(action){
   if(life.food.tin<1)return;life.food.tin--;life.food.stew++;passTime(5/60);say("Gorąca fasolka jest w plecaku.");
  }else if(op==="cook"&&where==="camp"){
   if(!life.owned.includes("grill")||!life.fish[Number(id)])return;
-  life.fish.splice(Number(id),1);life.food.grilled++;life.counts.oboz=(life.counts.oboz||0)+1;passTime(.25);say("Pieczona ryba jest w plecaku.");
+  life.fish.splice(Number(id),1);life.food.grilled++;life.counts.oboz=(life.counts.oboz||0)+1;passTime(.25);life.lastBBQ={lake:life.lake,until:nowHour()+.5};say("Pieczona ryba jest w plecaku.");
  }else if(op==="sleep"&&where==="sleep"){
   const delta=(Number(id)-life.time+24)%24||24;passTime(delta,true);life.time=Number(id);life.energy=100;save();closeBook();say("Pobudka · "+clockText()+" · "+period(life.time));return;
  }else updated=false;
@@ -9401,7 +10226,7 @@ function updateHUD(){
  $("location").textContent=ui(lake().region+" · "+weatherAt().name+" · "+location+(life.buzz>=1?" · "+buzzLabel():""));
  const dock=reedHit(me.x,me.z);
  if(dock&&!me.aboard)$("location").textContent=ui(lake().region+" · "+weatherAt().name)+" · "+reedName(dock.site);
- const interactLabels={pier:life.gear.boat?"Wsiądź do łodzi":"Przystań",land:"Przybij do pomostu",home:"Wejdź do domu rybaka",restaurant:"Wejdź do restauracji",camp:"Namioty i ognisko"};
+ const interactLabels={pier:life.gear.boat?"Wsiądź do łodzi":"Przystań",land:"Przybij do pomostu",home:"Podejdź do stoiska rybaka",restaurant:"Wejdź do restauracji",camp:"Namioty i ognisko"};
  for(const door of villageDoors())interactLabels[door.id]=door.label;
  interactLabels.home="Wejdź · "+localInn().home;
  interactLabels.town="Plac · "+villageEvent();
@@ -9467,7 +10292,8 @@ function endReelPointer(e){
 }
 for(const type of ["pointerup","pointercancel","lostpointercapture"])document.addEventListener(type,endReelPointer,true);
 document.addEventListener("pointerlockchange",()=>{
- if(document.pointerLockElement!==cv){reelPointer=null;release();}
+ if(document.pointerLockElement!==cv){reelPointer=null;charging=null;release();}
+ else if(inMenu||book.open||document.hidden||pointerFree)releaseMouse();
 });
 document.addEventListener("pointerdown",()=>sound.start(),{once:true});
 document.addEventListener("click",e=>{
@@ -9492,12 +10318,21 @@ function rotateLook(dx,dy,scale){
 function releaseMouse(){
  if(document.pointerLockElement===cv)document.exitPointerLock();
 }
+let pointerFree=false;
+function setFreePointer(enabled){
+ pointerFree=enabled;$("game").classList.toggle("showPointer",enabled);
+ if(enabled){releaseMouse();dragging=null;}
+}
+function lockFailed(){
+ if(!book.open&&!inMenu)say(L("Blokada myszy niedostępna. Przytrzymaj Alt, aby pokazać kursor.","Mouse lock unavailable. Hold Alt to show the cursor."));
+}
+document.addEventListener("pointerlockerror",lockFailed);
 function mouseMode(){
  if(document.pointerLockElement===cv){releaseMouse();return;}
- if(!canLook())return;
+ if(!canLook()||pointerFree)return;
  if(cv.requestPointerLock){
-  try{const p=cv.requestPointerLock();if(p?.catch)p.catch(()=>{});}catch{}
- }
+  try{const p=cv.requestPointerLock();if(p?.catch)p.catch(lockFailed);}catch{lockFailed();}
+ }else lockFailed();
 }
 cv.addEventListener("pointerdown",e=>{
  if(!canLook()||dragging||bareScreen)return;
@@ -9511,7 +10346,7 @@ cv.addEventListener("pointermove",e=>{
  dragging=[e.clientX,e.clientY,e.pointerId];
 });
 function mouseLook(e){
- if(dragging||e.altKey||e.ctrlKey||!canLook())return;
+ if(dragging||pointerFree||e.altKey||e.ctrlKey||!canLook())return;
  const locked=document.pointerLockElement===cv;
  if(!locked&&(e.target!==cv||e.buttons||e.sourceCapabilities?.firesTouchEvents))return;
  if(Number.isFinite(e.movementX)&&Number.isFinite(e.movementY))rotateLook(e.movementX,e.movementY,locked?.0026:.0043);
@@ -9533,19 +10368,36 @@ $("pad").addEventListener("lostpointercapture",e=>{if(stick.id===e.pointerId)res
 $("menuKey").onclick=()=>{saveFeedback="";save();showMenu();};
 $("resumeGame").onclick=()=>{sound.start();resumeGame();};
 window.addEventListener("keydown",e=>{
- if(book.open||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.isComposing||e.ctrlKey||e.metaKey)return;
+ if(e.code==="AltLeft"||e.code==="AltRight"){
+  if(!inMenu&&!book.open){e.preventDefault();setFreePointer(true);}
+  return;
+ }
+ if(e.altKey||e.target?.closest?.('textarea,select,[contenteditable="true"],input:not([type="range"])'))return;
+ if(quickPanel(e)||book.open)return;
  if(e.code==="Escape"&&!e.repeat){e.preventDefault();if(inMenu)resumeGame();else{saveFeedback="";save();showMenu();}return;}
  if(inMenu)return;
  if(e.target.matches("input")&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.code))return;
  if(e.code==="Space"&&phase==="idle"&&e.target.closest("button")&&e.target.closest("button")!==$("cast"))return;
  if(["Space","ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.code))e.preventDefault();
  if(e.repeat)return;sound.start();keys.add(e.code);
+ if(releaseTime>=0)return;
+ if(e.shiftKey&&e.code==="KeyO"){toggleMix();return;}
+ if(e.shiftKey&&e.code==="KeyQ"){if(life.spare&&!trophy&&phase!=="fight")handle("unrig");return;}
+ if(e.shiftKey&&e.code==="KeyE"){if(me.aboard)handle("sonar");return;}
+ if(["Minus","Equal","NumpadAdd","NumpadSubtract"].includes(e.code)){
+  if(!$("rangeLabel").hidden&&phase==="idle"){
+   const delta=e.code==="Minus"||e.code==="NumpadSubtract"?-1:1;
+   range=sat(range+delta,5,stat("rod"));updateHUD();
+  }
+  return;
+ }
  if(tripKey(e.code))return;
  if(e.code==="Space")onPrimaryDown(e);
  if(e.code==="KeyE")interact();
  if(e.code==="KeyL")mouseMode();
  if(e.code==="KeyP")takePhoto();
- if(e.code==="KeyT")openBook("phone");
+
  if(e.code==="KeyZ")toggleFloatZoom();if(e.code==="KeyU")twitchLure();
  if(e.code==="KeyI"&&cast){handle("scope");return;}
  if(e.code==="KeyH"&&(zen()||bareScreen||e.shiftKey)){handle("hidehud");return;}
@@ -9555,10 +10407,10 @@ window.addEventListener("keydown",e=>{
  if(e.code==="BracketLeft"||e.code==="BracketRight")handle("drag|"+(e.code==="BracketLeft"?"−":"+"));
  if(e.code==="KeyR")toggleRod();
  if(e.code==="KeyB")toggleCycle();
- if(e.code==="KeyI")openBook("bag");if(e.code==="KeyM")openBook("map");if(e.code==="KeyH")openBook("guide");
+
 });
-window.addEventListener("keyup",e=>{keys.delete(e.code);if(e.code==="Space"&&reelPointer===null)release();});
-function pauseInput(){charging=null;reelPointer=null;releaseMouse();keys.clear();dragging=null;held=false;resetStick();prev=0;if(started)save();}
+window.addEventListener("keyup",e=>{if(e.code==="AltLeft"||e.code==="AltRight")setFreePointer(false);keys.delete(e.code);if(e.code==="Space"&&reelPointer===null)release();});
+function pauseInput(){setFreePointer(false);charging=null;reelPointer=null;releaseMouse();keys.clear();dragging=null;held=false;resetStick();prev=0;if(started)save();}
 window.addEventListener("blur",pauseInput);document.addEventListener("visibilitychange",pauseInput);window.addEventListener("pagehide",pauseInput);
 let lastMesh=null,sceneTick=-1;
 function loop(now){

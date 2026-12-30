@@ -64,8 +64,8 @@ function findPlace(){
 }
 function walkHeight(x,z){
  const floor=retreatFloor(x,z);if(floor!==undefined)return floor;
- const dock=reedHit(x,z);if(dock)return dock.site.deck(dock.d);
- if(Math.abs(x)<1.94&&z>v.tip&&z<v.shore+3.1)return .72;
+ const dock=reedHit(x,z);if(dock)return dock.site.deck(dock.d,dock.u);
+ if(Math.abs(x)<1.94&&z>v.tip&&z<v.shore+3.1)return mainDeck(z,x);
  const inn=v.restaurant,dx=x-inn.x,dz=z-inn.z;
  if(Math.abs(dx)<5.2&&dz>=-9.2&&dz<2.9){
   if(Math.abs(dx)<3.94&&dz> -2.49||diningSeats.some(s=>Math.abs(dx-s.x)<.7&&Math.abs(dz-s.z)<.48)||Math.abs(Math.abs(dx)-2.55)<.91&&Math.abs(dz+5.8)<.55)return null;
@@ -73,9 +73,9 @@ function walkHeight(x,z){
  }
  if(Math.abs(dx)<1.69&&dz>=-10.65&&dz< -9.2)return lerp(landY(x,inn.z-10.8),inn.y,sat((dz+10.8)/1.6));
  if(isIce()&&fishingWater(x,z,.04))return .069;
- if(ratio(x,z)<1.003||ratio(x,z)>3.7&&!inTownClearing(x,z))return null;
+ if(cliffHit(x,z)||ratio(x,z)<1.003||ratio(x,z)>3.7&&!inTownClearing(x,z))return null;
  if(plazaLots.some(([dx,dz])=>Math.abs(x-v.town.x-dx)<2.76&&Math.abs(z-v.town.z-dz)<2.03))return null;
- for(const k of ["home","restaurant"]){let p=v[k];if(Math.abs(x-p.x)<(k==="home"?2.83:4.04)&&Math.abs(z-p.z)<(k==="home"?2.25:2.53))return null;}
+ for(const k of ["home","restaurant"]){let p=v[k];if(Math.abs(x-p.x)<(k==="home"?2.43:4.04)&&Math.abs(z-p.z)<(k==="home"?1.43:2.53))return null;}
  return landY(x,z);
 }
 function goPlace(key){
@@ -92,7 +92,12 @@ function goPlace(key){
   if(y===null){z=p.z+dz;y=walkHeight(x,z);}
  }else{y=.72;}
  if(y===null){say("Podejdź do tego miejsca wzdłuż brzegu.");return;}
- Object.assign(me,{x,z,y,a:key==="pier"?0:Math.PI});cam=me.a+(key==="camp"?.72:0);pitch=key==="camp"?1.53:0;
+ Object.assign(me,{x,z,y,a:key==="pier"?0:Math.PI});cam=me.a;pitch=0;
+ if(key==="camp"){
+  const tx=p.x+(life.owned.includes("grill")?.87:0),tz=p.z+.17;
+  me.a=cam=Math.atan2(tx-x,z-tz);
+  pitch=(Math.atan2(y+1.68-p.y-.52,Math.hypot(tx-x,tz-z))-.095)/.31;
+ }
  closeBook();if(key==="restaurant")enterInn();else if(key==="town")say(v.town.label+" · "+villageEvent());else if(key!=="pier")openBook(key);else say("Jesteś na pomoście.");
 }
 function interact(){
@@ -150,7 +155,7 @@ function move(dt){
 }
 function fishingWater(x,z,margin){
  if(privatePier(x,z,margin)||reedHit(x,z,margin)||!lakeWater(x,z,margin)||landY(x,z)>.003)return false;
- if(life.lake===2&&z<-.77*lake().rz+2.4+margin)return false;
+ if(life.lake===2&&z<damLevel()+Math.max(2.4,damClearance(x))+margin)return false;
  if(Math.abs(x)<1.98+margin&&z>v.tip-.1-margin)return false;
  return true;
 }
@@ -313,12 +318,7 @@ function makeScene(t){
   anglersAtWork(m,x,landY(x,z),z,face,[0x8d674e,0x65777d,0x8a814e][i],false,19+i,t);
  }
  if(life.gear.boat&&!isIce()){m.at(boat.x,.04+Math.sin(t*1.7)*.027,boat.z,boat.a);boatDetail(m,life.gear.boat==="silnik",t,Math.abs(boat.speed)>.5);}
- if(life.owned.includes("grill")){
-  m.at(v.camp.x+1.65,v.camp.y,v.camp.z+.2);m.material=29;
-  m.box(0,.64,0,.85,.31,.56,0x464940);
-  for(let i=-3;i<=3;i++)m.pole([i*.105,.96,-.27],[i*.105,.96,.27],.018,.018,0x999887,4);
-  for(const k of [-1,1])for(const j of [-1,1])m.pole([k*.31,.68,j*.21],[k*.4,0,j*.27],.036,.036,0x6a6a5e);
- }
+ drawGrill(m,t);
  m.at(v.camp.x,v.camp.y,v.camp.z);
  m.material=4;
  for(let i=0;i<5;i++)m.pole([Math.sin(i*2.3)*.19,.18,Math.cos(i*2.2)*.15],[Math.sin(t*3+i)*.11,.49+.24*(1+Math.sin(t*5+i)),Math.cos(i)*.1],.13,0,i%2?0xfbb84b:0xda7031,5);
@@ -366,7 +366,7 @@ function makeScene(t){
    m.ring(p.x,.037,p.z,.073*size,.057*size,0xf4dd9e);
   }
  }
- expeditionScene(m,t);wildScene(m,t);partnerMesh(m,t);resetStreet();holidayScene(m,t);drawWildlife(m,t);drawCampDog(m,t);
+ spillway(m,t);expeditionScene(m,t);wildScene(m,t);partnerMesh(m,t);resetStreet();holidayScene(m,t);drawWildlife(m,t);drawCampDog(m,t);
  drawVillagers(m,t);
  townPeople(m,t);drawCycles(m,t);peopleShadows();
  if(!photoPending&&!inMenu)drawRoute(m);

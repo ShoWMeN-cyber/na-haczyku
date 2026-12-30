@@ -246,6 +246,7 @@ function tent(m,x,z,size,color){
   }
   for(const q of [.02,.98]){
    const from=panel(k<0?.155:.845,q),peg=mul([1.37*k,.03,(q-.5)*3.11],size);
+   peg[1]=localSoil(m,peg[0],peg[2])+.018;
    m.material=0;m.pole(from,peg,.008,.008,0xe1ce92,4);
    m.material=10;m.pole(add(peg,[.05*k,-.11,0]),add(peg,[0,.09,0]),.012,.013,0x797f78,6);
    m.material=15;
@@ -255,9 +256,7 @@ function tent(m,x,z,size,color){
 }
 function buildLand(){
  const m=new Geometry(),w=new Geometry(),l=lake(),v=village(),rnd=seeded(l.seed),grass=l.ground;
- const levels=[.998,1.019,1.06,1.10,1.14,1.20,1.26,1.34,1.46,...Array.from({length:30},(_,i)=>1.50+.045*i),2.9,...(life.lake===2?[4.0]:Array.from({length:22},(_,i)=>3+i*.08))];
- if(life.lake===2)levels.splice(-1,1,...Array.from({length:34},(_,i)=>3+i*.10));
- const sectors=192;
+ const {levels,rays}=groundMesh(),sectors=sectorCount;
  m.material=1;
  for(let i=0;i<sectors;i++){
    const a=i*TAU/sectors,b=(i+1)*TAU/sectors;
@@ -275,7 +274,7 @@ function buildLand(){
     if(r>1.6&&r<3.38){const [x,z]=polar(l,mid,r);
      if(!inTownClearing(x,z)&&!innClearing(x,z,v))color=countrysideGround(x,z,color,i);
     }
-    m.quad(p(a,levels[j]),p(b,levels[j]),p(b,levels[j+1]),p(a,levels[j+1]),color,.92+rnd()*.1);
+    m.quad(rays[i].pts[j],rays[i+1].pts[j],rays[i+1].pts[j+1],rays[i].pts[j+1],color,.92+rnd()*.1);
    }
  }
  if(life.lake!==2)backdrop(m,rnd);
@@ -284,7 +283,7 @@ function buildLand(){
  m.at(0,0,0);m.material=20;
  for(let i=0;i<(life.lake===1?1450:800);i++){
    const a=rnd()*TAU,[x,z]=polar(l,a,.948+rnd()*.137);
-   if(z>0&&Math.abs(x)<4.5||reedHit(x,z,.32))continue;
+   if(z>0&&Math.abs(x)<4.5||reedHit(x,z,.32)||privatePier(x,z,.45))continue;
    const y=Math.max(-.07,landY(x,z)),h=.36+rnd()*1.0,c=[0x82934c,0x98a05e,0x687c45,0xb0a960][i%4];
    m.at(x,y-.07,z);m.wind=.74;
    m.tri([-.018,0,0],[.023,0,0],[.19,h,.1],c);
@@ -296,16 +295,23 @@ function buildLand(){
   let [x,z]=polar(l,rnd()*TAU,.99+rnd()*.25);if(!clear(x,z))continue;
   let s=.19+rnd()**2*1.15;
   const a=Math.atan2(z/l.rz,x/l.rx),trail=trailPoint(a);
-  if(Math.hypot(trail.x-x,trail.z-z)<s+1.23||reedHit(x,z,s+.43))continue;
+  if(Math.hypot(trail.x-x,trail.z-z)<s+1.23||privatePier(x,z,s+.43)||nearHouse(x,z,s)&&housing()==="owned"||reedHit(x,z,s+.43))continue;
   m.oval(x,landY(x,z),z,s,s*.54,s*.81,0x929383,10);
  }
  m.material=2;
- for(let z=v.tip+.13;z<v.shore+3;z+=.3){
-  m.box(0,.59,z,3.84+rnd()*.08,.13,.284,0x957f65+(Math.floor(rnd()*15)*0x010101));
-  for(const x of [-1.48,1.48])m.pole([x,.72,z],[x,.723,z],.018,.018,0x635e50,6);
+ const pieces=Math.ceil((v.shore+3.1-v.tip)/.3),step=(v.shore+3.1-v.tip)/pieces;
+ for(let j=0;j<pieces;j++){
+  const z=v.tip+(j+.5)*step,h=mainDeck(z);
+  board(m,0,.59,z,3.84+rnd()*.08,.13,step-.012,0x957f65+(Math.floor(rnd()*15)*0x010101),(X,Z)=>mainDeck(Z,X)-.72);
+  for(const x of [-1.48,1.48])m.pole([x,mainDeck(z,x),z],[x,mainDeck(z,x)+.003,z],.018,.018,0x635e50,6);
+ }
+ for(const x of [-1.78,1.78,-.91,.91]){
+  for(const [a,b] of [[v.tip,v.shore+.48],[v.shore+.48,v.shore+3.1]])
+   m.pole([x,mainDeck(a,x)-.18,a],[x,mainDeck(b,x)-.18,b],.087,.087,0x624633,6);
+  const z=v.shore+2.67;m.pole([x,landY(x,z)-.41,z],[x,mainDeck(z,x)-.07,z],.098,.089,0x604731);
  }
  for(let z=v.tip+.4;z<v.shore+2.8;z+=2.7)for(const x of [-1.82,1.82]){m.pole([x,-.65,z],[x,1.05,z],.14,.11,0x73664b,7);m.pole([x,1.045,z],[x,1.08,z],.12,.12,0xb09a71,7);}
- m.material=3;house(m,v.home,false);house(m,v.restaurant,true);m.material=0;tent(m,v.camp.x-2.5,v.camp.z,1.25,0xb07439);tent(m,v.camp.x-4,v.camp.z+3.7,1,0x687e63);
+ m.material=3;fishMarket(m,v.home);house(m,v.restaurant,true);m.material=0;tent(m,v.camp.x-2.5,v.camp.z,1.25,0xb07439);tent(m,v.camp.x-4,v.camp.z+3.7,1,0x687e63);
  m.material=26;m.at(v.camp.x,v.camp.y,v.camp.z);
  for(let j=0;j<12;j++){
   const a=j*TAU/12,x=Math.cos(a)*.65,z=Math.sin(a)*.65;
@@ -314,10 +320,10 @@ function buildLand(){
  }
  m.oval(0,.01,0,.57,.084,.57,0x19140e,18);
  m.material=3;m.pole([-.45,.12,-.25],[.48,.15,.3],.11,.1,0x654732);m.pole([-.28,.13,.46],[.3,.12,-.47],.12,.1,0x5b3e30);
- m.material=0;shoreHabitat(m,v);buildRetreat(m);
+ campTrim(m);m.material=0;shoreHabitat(m,v);buildRetreat(m);
  addUndergrowth(m,v);
  buildFootpaths(m);
- addLandmarks(m);
+ addLandmarks(m);regionalBanks(m);
  buildTown(m);
  addCountryside(m);makeReedDocks(m);
  return {land:m,water:w};

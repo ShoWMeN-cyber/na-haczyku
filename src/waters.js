@@ -83,7 +83,7 @@ function mapIntro(html){
  const label=depthLayer?L("Ukryj głębokości","Hide depths"):L("Pokaż głębokości","Show depths");
  const y=depthAt(me.x,me.z);
  return html.replace('</div><h3>',btn(label,"depth")+'</div><p class="depthLabel">'+L("Głębokość","Depth")+' · 0–'+(-lakeBed(0)).toFixed(1)+' m'+(y?'   /   '+L("Tutaj","Here")+' '+y.toFixed(1)+' m':'')+'</p>'+
- (housing()==="owned"?homeRow():row(L("Własna przystań","Private jetty"),L("Kup domek na placu, aby odblokować prywatny pomost.","Buy the cottage at the square for a private pier."),btn("650 zł","shopDoor|cottage",me.aboard||phase!=="idle")))+'<h3>');
+ (housing()==="owned"?homeRow():row(L("Własna przystań","Private jetty"),L("Kup domek na placu, aby odblokować prywatny pomost.","Buy the cottage at the square for a private pier."),btn(L("Oferta · 650 zł","Details · 650 zł"),"shopDoor|cottage",me.aboard||phase!=="idle")))+'<h3>');
 }
 function secondMesh(m,t){
  const s=life.spare,angle=Math.atan2(s.x-me.x,me.z-s.z),k=s.number===1?1:-1;

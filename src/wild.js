@@ -32,10 +32,11 @@ function natureSound(){
  fieldPan=0;
 }
 function drawTent(m,t,h){
- m.at(h.x,h.y,h.z,h.a);m.material=6;
+ const height=bivouacBase(h),floor=height(0,0);
+ m.at(h.x,floor,h.z,h.a);m.material=15;
  const col=[0x86552c,0x646e40,0x526557][life.decor||0];
  for(const k of [-1,1]){
-  const p=(u,z)=>[k*u*1.12,-.07+1.57*Math.cos(u*1.57),z];
+  const p=(u,z)=>[k*u*1.12,-.06+1.57*Math.cos(u*1.57)+u*(height(k*u*1.12,z)-floor),z];
   for(let j=0;j<7;j++){
    const a=j/7,b=(j+1)/7;
    m.quad(p(a,-1),p(a,1),p(b,1),p(b,-1),col,1-.043*j);
@@ -43,18 +44,29 @@ function drawTent(m,t,h){
    m.tri(p(a,-1),p(b,-1),[0,0,-1],j<4?0x232820:col);
    for(const z of [-1,0,1])m.pole(p(a,z),p(b,z),.014,.014,0xd4c59c,5);
   }
-  m.pole(p(.29,-1),[k*1.6,.01,-1.46],.006,.006,0xddb16b,4);
+  const peg=[k*1.6,height(k*1.6,-1.46)-floor+.028,-1.46];
+  m.pole(p(.29,-1),peg,.006,.006,0xddb16b,4);
+  m.pole(add(peg,[0,-.17,0]),add(peg,[0,.034,0]),.014,.013,0x434a46,6);
  }
- m.at(h.x,h.y,h.z,h.a);m.material=26;
- for(let j=0;j<11;j++)m.oval(1.81+.37*Math.sin(j*.571),.046,.37*Math.cos(j*.571),.139,.105,.115,0x807566,7);
+ m.at(h.x,height(1.81,0),h.z,h.a);m.material=26;
+ for(let j=0;j<11;j++){
+  const x=1.81+.37*Math.sin(j*.571),z=.37*Math.cos(j*.571);
+  m.oval(x,localSoil(m,x,z)+.043,z,.139,.105,.115,0x807566,7);
+ }
  m.material=2;
- for(let j=0;j<5;j++)m.pole([1.81+.35*Math.sin(j*1.26),.05,.35*Math.cos(j*1.26)],[1.81,.31,0],.06,.044,0x60432f);
+ for(let j=0;j<5;j++){
+  const x=1.81+.31*Math.sin(j*1.26),z=.31*Math.cos(j*1.26);
+  m.pole([x,localSoil(m,x,z)+.043,z],[1.81,.26,0],.06,.044,0x60432f);
+ }
  if(h.until>nowHour()){
   m.material=4;
   for(let j=0;j<7;j++)m.pole([1.81+.135*Math.sin(j),.105,.136*Math.cos(j)],[1.81+.072*Math.sin(t*4+j),.44+.129*Math.cos(j+t*5),.09*Math.sin(t+j)],.096,.001,0xff9633);
  }
  m.material=29;m.pole([1.81,.53,0],[1.81,.77,0],.142,.177,0x505150,14);
- for(let j of [-1,1])m.pole([1.81+.43*j,.005,0],[1.81,.918,0],.013,.013,0x43433b,5);
+ for(let j=0;j<3;j++){
+  const x=1.81+.49*Math.cos(j*TAU/3),z=.49*Math.sin(j*TAU/3);
+  m.pole([x,localSoil(m,x,z)-.037,z],[1.81,.918,0],.014,.014,0x43433b,6);
+ }
  m.pole([1.81,.918,0],[1.81,.76,0],.009,.009,0x45473c);
 }
 function pondLife(m,t){
@@ -134,13 +146,6 @@ function wildScene(m,t){
  if(hab()?.lake===life.lake)drawTent(m,t,hab());
  pondLife(m,t);meadow(m,t);
  m.at(0,0,0);m.material=0;
- if(!isIce()&&period(life.time)!=="noc")for(let j=0;j<21;j++){
-  const a=j*2.43+t*.41,x=me.x+4*Math.sin(a)+.21*Math.sin(t*2+j),z=me.z+4.5*Math.cos(a*.94+j),y=Math.max(landY(x,z),0)+.64+.37*Math.sin(a*3.47);
-  const b=j%3===0,s=b?.07:.048;
-  const w=Math.sin(t*(b?13:26)+j)*s,p=[x,y,z];
-  m.pole(p,[x,y,z+s*1.38],.005,.002,b?0x392c1c:0x156d83,4);
-  for(const k of [-1,1])m.quad(p,[x+k*s,y+w,z-.024],[x+k*s*.78,y+w,z+.043],[x,y,z+.04],b?(j%2?0xe9aa4c:0xffe6bc):0x99b7b1);
- }
  if(season()===2)for(let i=0;i<53;i++){
   const age=(t*.22+i*.717)%1,x=7*Math.sin(i*238.4)+age*1.2,z=v.tip+5*Math.sin(i*1.71),y=.028+Math.max(0,.8-age)*6;
   m.quad([x,y,z],[x+.062,y+.005,z-.041],[x+.14,y,z+.056],[x+.054,y+.012,z+.058],i%2?0xbe712d:0xcfa450);

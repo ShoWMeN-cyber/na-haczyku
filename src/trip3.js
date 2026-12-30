@@ -30,7 +30,14 @@ function canPitch(){
   const u=x+1.52*Math.cos(a),d=z+1.52*Math.sin(a);
   if(walkHeight(u,d)==null||lakeWater(u,d,.01)||nearHouse(u,d,1)||Math.abs(landY(u,d)-landY(x,z))>.84)return false;
  }
- return {x,z,y:landY(x,z),a:cam+Math.PI,lake:life.lake};
+ const h={x,z,y:landY(x,z),a:cam+Math.PI,lake:life.lake},height=bivouacBase(h);
+ for(const [u,w] of [[0,0],[-1.6,-1.46],[1.6,-1.46],[-1.12,1],[1.12,1],[1.81,0],[2.30,0],[1.56,.43],[1.56,-.43]]){
+  const X=x+Math.cos(h.a)*u-Math.sin(h.a)*w,Z=z+Math.sin(h.a)*u+Math.cos(h.a)*w;
+  if(walkHeight(X,Z)==null||lakeWater(X,Z)||privatePier(X,Z,.25)||reedHit(X,Z,.25)||nearHouse(X,Z,.25)||Math.abs(height(u,w)-h.y)>.39)return false;
+  if(u>1.5&&w>-.5&&Math.abs(height(u,w)-height(1.81,0))>.12)return false;
+  if(Math.hypot(X-v.camp.x,Z-v.camp.z)<1.1||Math.hypot(X-v.camp.x-1.79,Z-v.camp.z-.38)<.85||Math.hypot(X-v.camp.x+2.5,Z-v.camp.z)<1.88||Math.hypot(X-v.camp.x+4,Z-v.camp.z-3.7)<1.61)return false;
+ }
+ return h;
 }
 function nowHour(){return life.day*24+life.time;}
 function campPanel(){
@@ -56,7 +63,7 @@ function modePanel(){
  const s=life.style||"classic",on=L("Wł.","On"),off=L("Wył.","Off");
  const toggle=(id,title,help,value)=>row(title,help,btn(value?on:off,"option|"+id,phase!=="idle"||expertMode()&&["manualNet","dive"].includes(id),value?"solid":""));
  const tips={expert:L("Brak mierników holu i kamery. Czytaj ruch szczytówki. Z podbierakiem wykonujesz ręczny manewr.","No gauges or dive camera. Watch the rod. Land manually with an equipped net."),relax:L("Łagodniejszy hol i dłuższe brania. Ukryj interfejs klawiszem H lub dotknij przycisku poniżej.","Gentle fights and longer bites. Press H or use the button below."),league:L("Wyniki połowów budują pozycję w lidze. Wybierz sponsora w zakładce ligi.","Catches earn league points. Pick a sponsor on the league page."),classic:L("Obserwuj przynętę, zatnij w złotym polu i prowadź rybę w zielonej strefie.","Watch the bait. Strike in gold and reel in green.")};
- return '<div class="tripTitle"><small>NA HACZYKU  /  3.0</small><h3>'+ui(lake().region)+' · '+ui(seasonNames[season()])+'</h3>'+ (life.survival?L("Biwak · 72 godziny","Camp · 72 hours"):tips[s])+'</div>'+
+ return '<div class="tripTitle"><small>NA HACZYKU  /  3.2.2</small><h3>'+ui(lake().region)+' · '+ui(seasonNames[season()])+'</h3>'+ (life.survival?L("Biwak · 72 godziny","Camp · 72 hours"):tips[s])+'</div>'+
  (life.survival?"":chipBar(tripStyles(),s,"style"))+
  (zen()?btn(L("Ukryj interfejs","Hide controls"),"hidehud",inMenu):"")+
  '<h3>'+L("Pora roku","Season")+'</h3>'+chipBar(seasonNames.map((x,i)=>[i,ui(x)]),season(),"season")+

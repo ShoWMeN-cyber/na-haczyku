@@ -42,7 +42,7 @@ function buildTown(m){
   const len=Math.hypot(b.x-a.x,b.z-a.z),nx=-(b.z-a.z)/len*width,nz=(b.x-a.x)/len*width;let last;
   for(let i=0;i<=16;i++){const x=lerp(a.x,b.x,i/16),z=lerp(a.z,b.z,i/16);
    const edges=[-1,1].map(k=>[x+k*nx,landY(x+k*nx,z+k*nz)+.08,z+k*nz]);
-   if(last)m.quad(last[0],last[1],edges[1],edges[0],0xc1ad82);last=edges;}
+   if(last)groundPath(m,last[0],last[1],edges[1],edges[0],0xc1ad82,1,.012);last=edges;}
  };
  const lane=townLane();for(let j=1;j<lane.length;j++)road(lane[j-1],lane[j],1.35);
  for(const [x,z] of plazaLots)road(p,{x:p.x+x,z:p.z+z+(z>0?-2.1:2.1)},.70);

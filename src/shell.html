@@ -1,15 +1,15 @@
-<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1b302b"><meta name="mobile-web-app-capable" content="yes"><title>Na haczyku 3.0 — Tajemnice Głębin</title><style>/*STYLE*/</style></head><body>
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1b302b"><meta name="mobile-web-app-capable" content="yes"><title>Na haczyku 3.2.2 — Tajemnice Głębin</title><style>/*STYLE*/</style></head><body>
 <main id="game" class="at-menu">
 <canvas id="view" aria-label="Jezioro w 3D" tabindex="-1"></canvas>
 <header><div class="title"><div class="emblem" aria-hidden="true"><i class="hookmark"></i></div><div><small>NA HACZYKU</small><h1 id="lake">Jezioro Brzozowe</h1></div></div><div class="readings"><b id="clock">07:20</b><span id="cash">25 zł</span><button id="sound" title="Dźwięk" aria-label="Wycisz dźwięk">♪</button></div></header>
-<button id="menuKey" aria-label="Otwórz menu gry">☰ <span>Menu</span></button>
+<button id="menuKey" aria-keyshortcuts="Escape" aria-label="Otwórz menu gry">☰ <span>Menu</span></button>
 <button id="shutter" data-do="photo" aria-keyshortcuts="P" aria-label="Zrób zdjęcie" title="Zrób zdjęcie (P)"><i></i></button>
 <button id="phone" data-menu="phone" title="Telefon" aria-label="Telefon" aria-keyshortcuts="T"><i></i></button>
-<button id="tripButton" data-menu="expedition" title="Ustawienia wyprawy" aria-keyshortcuts="J">3.0</button>
+<button id="tripButton" data-menu="expedition" title="Ustawienia wyprawy" aria-keyshortcuts="J">3.2.2</button>
 <canvas id="echo" width="360" height="216" hidden aria-label="Echosonda"></canvas>
 <div id="diveTag" hidden></div><div id="lakePulse" hidden></div>
 <button id="unhide" data-do="hidehud" hidden aria-label="Pokaż interfejs">◉</button>
-<div id="reserveTools"><button id="scope" data-do="scope" hidden>Pod wodą</button><button id="spareRod" data-do="spare" hidden></button><button id="foldRod" data-do="unrig" hidden aria-label="Zwiń drugą wędkę">×</button></div>
+<div id="reserveTools"><button id="scope" aria-keyshortcuts="I" data-do="scope" hidden>Pod wodą</button><button id="spareRod" aria-keyshortcuts="Q" data-do="spare" hidden></button><button id="foldRod" aria-keyshortcuts="Shift+Q" data-do="unrig" hidden aria-label="Zwiń drugą wędkę">×</button></div>
 <div id="location"></div>
 <button id="destination" data-menu="map" hidden></button>
 <button id="ride" data-do="cycle" hidden>Wsiądź na składak</button>
@@ -18,15 +18,15 @@
 <div id="nearTalk" hidden></div>
 <div id="notice" role="status" hidden></div>
 <aside id="lesson" hidden><button id="dismiss" aria-label="Ukryj wskazówkę">×</button><b id="lessonTitle"></b><p id="lessonText"></p></aside>
-<footer><nav><button data-menu="map"><span>⌖</span>Mapa</button><button data-menu="bag"><span>▤</span>Plecak</button><button data-menu="guide"><span>?</span>Poradnik</button></nav>
+<footer><nav><button data-menu="map" aria-keyshortcuts="M"><span>⌖</span>Mapa</button><button data-menu="bag" aria-keyshortcuts="I"><span>▤</span>Plecak</button><button data-menu="guide" aria-keyshortcuts="H"><span>?</span>Poradnik</button></nav>
 <section id="actions"><div id="fightInfo" hidden><b id="fishStatus"></b><div class="tension"><i id="zone"></i><u id="pin"></u></div><div id="hookGauge" hidden><i id="hookPin"></i></div><small id="fightProgress"></small></div>
 <div id="powerBar" hidden><span></span><i></i></div>
 <div id="scoopBar" hidden><span></span><i></i></div>
 <label id="dragBar" hidden><span>Hamulec</span><input id="dragSet" type="range" min="10" max="90" step="5" aria-label="Hamulec"><b id="dragValue"></b></label>
 <button id="twitch" data-do="twitch" hidden><span>Podciągnij</span><kbd>U</kbd></button><button id="lowGear" data-do="low" hidden></button><button id="specialAction" hidden></button>
-<button id="toggleRod" data-do="rod" aria-keyshortcuts="R"><span>Schowaj wędkę</span><kbd>R</kbd></button><button id="interact" hidden></button><div id="roomActions" hidden><button data-do="atBar">Karta dań</button><button data-do="exitInn">Wyjdź na taras</button></div><button id="cast"><b>Zarzuć wędkę</b><kbd>SPACJA</kbd></button>
-<label id="rangeLabel"><span id="rangeText">14 m</span><input id="range" type="range" min="5" max="20" value="14" aria-label="Odległość rzutu"><button type="button" id="baitBtn">Robak</button></label></section>
-<div id="controls"><span><kbd>W A S D</kbd> ruch</span><span><kbd>↔</kbd> lub ruch myszy</span></div></footer>
+<button id="toggleRod" data-do="rod" aria-keyshortcuts="R"><span>Schowaj wędkę</span><kbd>R</kbd></button><button id="interact" aria-keyshortcuts="E" hidden></button><div id="roomActions" hidden><button data-do="atBar">Karta dań</button><button data-do="exitInn">Wyjdź na taras</button></div><button id="cast"><b>Zarzuć wędkę</b><kbd>SPACJA</kbd></button>
+<label id="rangeLabel"><span id="rangeText">14 m</span><input id="range" type="range" min="5" max="20" value="14" aria-label="Odległość rzutu"><button type="button" id="baitBtn" aria-keyshortcuts="1">Robak</button></label></section>
+<div id="controls"><button type="button" data-menu="shortcuts" aria-keyshortcuts="K"><kbd>K</kbd> Skróty</button><span><kbd>W A S D</kbd> ruch</span><span><kbd>↔</kbd> lub ruch myszy</span></div></footer>
 <div id="pad" aria-label="Drążek ruchu" role="group"><span id="stick"></span></div>
 <section id="tableTalk" aria-label="Rozmowa przy stoliku" hidden></section>
 <section id="frontMenu" aria-label="Menu główne" hidden>
@@ -45,7 +45,7 @@
   <div class="lodgeTools"><button data-menu="saves"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M4 3h12l5 5v13H3V3ZM8 3v6h8V3M7 21v-8h10v8"/></svg><span>Zapisy</span></button><button data-menu="records"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M2 12Q10 1 18 10l4-3v10l-4-3Q10 23 2 12ZM9 6l3-3 3 4M8 7q4 5 0 10"/><circle cx="6.4" cy="11.5" r=".7"/></svg><span>Dziennik</span></button><button data-menu="awards"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M6 3h12v4q0 8-6 8T6 7Zm0 2H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v5m-5 1h10"/></svg><span>Odznaki</span><small id="menuAwards" hidden></small></button><button data-menu="guide"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v15"/></svg><span>Poradnik</span></button><button data-menu="mix"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg><span>Dźwięk</span></button></div>
   <button data-menu="fresh" id="newGame" hidden>Nowa wyprawa</button>
  </div>
- <div class="lodgeBottom"><span id="todayGoal"></span><span>V 3.0</span></div>
+ <div class="lodgeBottom"><span id="todayGoal"></span><span>V 3.2.2</span></div>
 </section>
 <dialog id="book" aria-labelledby="bookTitle"><div class="bookHead"><div><small id="bookKicker"></small><h2 id="bookTitle"></h2></div><button id="close" aria-label="Zamknij">×</button></div><article id="content"></article></dialog>
 <div id="error" hidden></div></main><script>/*CODE*/</script></body></html>

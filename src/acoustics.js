@@ -57,6 +57,7 @@ function blendNature(force=false){
  const w=weatherAt(),hr=life.time,night=1-sat(Math.min(hr-4.9,21.2-hr)/1.53);
  const near=me.aboard?1:sat((1.32-ratio(me.x,me.z))*3.8,.12,1);
  const quiet=(me.room?.085:me.driving?.44:1)*(book.open&&where!=="mix"?.5:inMenu?.74:1);
+ mixDischarge(sound.ctx,sound.buses.nature,now,quiet);
  const vol={shore:(.15+.62*near)*(1-.89*night)*(1-.56*w.rain),night:night*.76*(1-.48*w.rain),rain:w.rain*.52};
  for(const [id,layer] of Object.entries(sound.layers)){
   layer.gain.setTargetAtTime(quiet*vol[id],now,.42);

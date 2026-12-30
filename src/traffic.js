@@ -29,6 +29,7 @@ function resetStreet(){
  for(const p of nearPeople)addBody(p.x,p.z,.37);
 }
 function blockedStep(x,z){
+ if(campObstacle(x,z))return true;
  const r=me.cycling?.43:.29,car=streetCar();
  if(car&&carGap({x,z},car)<r&&carGap({x,z},car)<carGap(me,car))return true;
  return streetBodies.some(p=>{
@@ -76,7 +77,7 @@ function clearRoute(p,id,t,r=.355){
  // Stay on the boards while passing someone on the pier.
  if(id==="walk0")x=sat(x,-1.47,1.47);
  const deck=reedHit(x,z);
- const y=id==="walk0"?.72:deck?deck.site.deck(deck.d):landY(x,z)+(p.y-landY(p.x,p.z));
+ const y=id==="walk0"?mainDeck(z):deck?deck.site.deck(deck.d,deck.u):landY(x,z)+(p.y-landY(p.x,p.z));
  avoidance.set(id,{x,z,t,dx:x-p.x,dz:z-p.z});
  addBody(x,z,r);
  return {...p,x,y,z};

@@ -24,6 +24,7 @@ function chart(){
  drawBathymetry(g,px,pz,scale,contour);
  if(life.lake===1)for(const p of reedIslands){g.fillStyle="#909463";g.beginPath();g.ellipse(px(p.x),pz(p.z),p.rx*scale,p.rz*scale,0,0,TAU);g.fill();}
  if(life.lake===2){const z=-.77*l.rz;g.beginPath();let first=true;for(let x=-l.rx*1.3;x<l.rx*1.3;x+=.5)if(ratio(x,z)<=1.01){if(first)g.moveTo(px(x),pz(z));else g.lineTo(px(x),pz(z));first=false;}g.strokeStyle="#616b68";g.lineWidth=5;g.stroke();}
+ bankChart(g,px,pz,scale);
  for(const id of ["town","restaurant","home"]){const points=footRoute(id);g.beginPath();points.forEach((p,i)=>{if(i===0)g.moveTo(px(p.x),pz(p.z));else g.lineTo(px(p.x),pz(p.z));});g.strokeStyle=id===me.guide?"#a4652b":"#9a825e";g.lineWidth=id===me.guide?4:2;g.stroke();}
  g.fillStyle="#a77a55";plazaLots.forEach(([x,z])=>g.fillRect(px(v.town.x+x)-2*scale,pz(v.town.z+z)-1.6*scale,4*scale,3.2*scale));
  labelCountryside(g,px,pz,w,h);
@@ -41,7 +42,7 @@ function chart(){
   const root=site.at(site.start),end=site.at(site.end),x=px(end.x),z=pz(end.z);
   g.strokeStyle="#644934";g.lineWidth=4;g.beginPath();g.moveTo(px(root.x),pz(root.z));g.lineTo(x,z);g.stroke();
   g.fillStyle="#74492f";g.beginPath();g.arc(x,z,9,0,TAU);g.fill();g.strokeStyle="#fff0d4";g.lineWidth=1.5;g.stroke();
-  g.fillStyle="#fff5dc";g.fillText("ABCD"[site.i],x,z+5);
+  g.fillStyle="#fff5dc";g.fillText("ABCDEF"[site.i],x,z+5);
   pins.push({id:site.id,x,z});
  }
  mapRetreat(g,px,pz,pins);

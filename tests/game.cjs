@@ -276,7 +276,7 @@ console.log("PASS: 30 identities, no face duplicates within each lake, 6 distinc
  life.cash=2500;handle("buyEstate");assert.ok(life.owned.includes("kombi"));assert.equal(life.cash,0);closeBook();
  for(let i=0;i<3;i++){
   setupLake(i);life.time=7.35;
-  const docks=reedDocks();assert.equal(docks.length,4);
+  const docks=reedDocks();assert.equal(docks.length,i===0?4:6);
   for(const p of docks){
    let last=null;
    for(let d=p.start-.03;d<=p.end;d+=.09){
@@ -294,7 +294,7 @@ console.log("PASS: 30 identities, no face duplicates within each lake, 6 distinc
   }
   const planks=new Geometry();makeReedDocks(planks);assert.ok(planks.data.every(Number.isFinite));
  }
- console.log("PASS: day, rain and night attendance, 2500 zl car, all 12 jetties, shore access and 48 cast paths.");
+ console.log("PASS: day, rain and night attendance, 2500 zl car, all 16 jetties, shore access and 64 cast paths.");
 }
 `,context);
 vm.runInContext(`

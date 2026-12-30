@@ -41,7 +41,7 @@ ${materialShader}
 varying float mat;
 uniform vec3 eye,ambient,fire,square;
 uniform vec4 seasonal,wakes; uniform vec2 hole;
-uniform vec4 hound,estate;
+uniform vec4 hound,estate;uniform float hasGrill,damZ;
 uniform float mode,mirror;
 uniform vec2 resolution,actor,viewOrigin;
 uniform vec4 footprints[4],people[4];
@@ -72,6 +72,41 @@ vec3 waterColor(float dist,vec3 v){
  float along=dot(boatDelta,back),off=abs(dot(boatDelta,vec2(back.y,-back.x)))-.31*along;
  float foam=smoothstep(.15,5.,wakes.z)*smoothstep(0.,2.,along)*(1.-smoothstep(3.,16.,along))*exp(-abs(off)*1.9);
  slope+=vec2(.11,.055)*foam*sin(off*15.+clock*4.);
+ // Advect air and broken reflections out from the three landing lines.
+ float white=0.,aeration=0.,shadowWall=0.;
+ if(damZ<-.5&&seasonal.y<2.5&&p.y<damZ+22.){
+  float dz=p.y-damZ;
+  shadowWall=1.-smoothstep(.8,3.8,dz);
+  if(abs(p.x-8.1)<12.){
+   vec2 flow=vec2(p.x,dz-clock*1.83);
+   vec2 churn=tex(flow*vec2(1.7,1.12)).gb-.5;
+   vec2 bend=tex(flow*.69+churn*.6).rg-.5;
+   float caustic=field(flow*vec2(5.8,4.6)+churn*2.8);
+   float fineAir=field((flow+churn*.33+bend*.71)*17.);
+   float ageNoise=field((flow+bend*.62)*2.34);
+   vec2 turbulence=vec2(0.);
+   for(int j=0;j<3;j++){
+    float run=j==1?4.05:(j==0?3.42:3.20);
+    float decay=j==1?.159:(j==0?.21:.255);
+    float dx=p.x-3.7-float(j)*4.4;
+    float y=dz-run;
+    float trail=max(0.,y);
+    float eddy=dx+bend.x*(.47+trail*.22)+churn.x*.48+.18*sin(y*1.34-clock*1.42+float(j));
+    float radial=length(vec2(max(0.,abs(eddy)-1.21),y+churn.y*.32));
+    float width=1.48+.165*trail;
+    float jet=exp(-pow(abs(eddy/width),2.6)-decay*trail)*smoothstep(-.75,.39,y);
+    float wake=1.-smoothstep(.19,1.41,radial);
+    float band=sin(radial*12.7-clock*7.5+2.25*ageNoise);
+    turbulence+=exp(-radial*.43)*vec2(.068*sign(dx)*band,.094*band)*smoothstep(0.,.9,radial);
+    aeration+=.73*jet+.81*wake;
+    float froth=jet*(.38+.81*ageNoise)+wake;
+    white=max(white,smoothstep(.37,.79,froth+.51*(caustic-.54)+.57*(fineAir-.54))+.42*jet*caustic);
+   }
+   aeration=min(1.,aeration)*smoothstep(.82,1.84,dz);
+   white=min(1.,white)*(.67+.34*fineAir)*(1.-smoothstep(8.,16.,dz))*(1.-smoothstep(8.,11.6,abs(p.x-8.1)));
+   slope+=turbulence+aeration*(churn*.41+(tex(flow*9.).rg-.5)*.24);
+  }
+ }
  vec3 n=normalize(vec3(slope.x,1.,slope.y));
  float facing=clamp(dot(n,v),0.,1.);
  float fresnel=.045+.94*pow(1.-facing,3.35);
@@ -99,6 +134,11 @@ vec3 waterColor(float dist,vec3 v){
   vec3 ice=vec3(.50,.68,.72)*ambient*(.84+.28*field(p*3.)+.09*field(p*152.));
   ice+=.22*refl+.17*smoothstep(.46,.51,field(p*.52))+.26*exp(-abs(r-.33)*39.);
   c=mix(c,ice,smoothstep(.28,.306,r));
+ }
+ if(damZ<-.5&&seasonal.y<2.5){
+  c*=1.-.49*shadowWall;
+  c=mix(c,vec3(.113,.348,.356)*ambient,.49*aeration);
+  c=mix(c,vec3(.88,.981,1.)*ambient*(.87+.13*shimmer),white);
  }
  return c+foam*(.08+.39*shimmer);
 }
@@ -154,6 +194,24 @@ void main(){
    vec3 tint=type==0.?vec3(.39,.46,.24):(type==1.?vec3(.68,.57,.45):vec3(.45,.43,.42));
    base=mix(base,grain*mix(vec3(1.),base/tint,.49),.83);
    base*=mix(vec3(1.),vec3(.70,.77,.84),weather.y);
+   vec2 clearing=wp.xz-fire.xz;
+   if(dot(clearing,clearing)<58.){
+    float edge=length((clearing-vec2(-1.,1.1))*vec2(.78,.97))+.54*field(p*1.52);
+    float trampled=1.-smoothstep(2.56,4.35,edge);
+    vec3 loam=surfaceTex(1.,flatUV*.76)*vec3(.86,.84,.71)*(.69+.49*soil);
+    base=mix(base,loam,trampled*.87);
+    vec2 bbq=clearing-vec2(1.79,.38);
+    vec2 shoe=abs(bbq)-vec2(.398,.278);
+    vec2 penumbra=bbq+sun.xz*.62/max(.47,sun.y);
+    float shadow=.44*exp(-dot(shoe,shoe)*220.)+.31*exp(-dot(bbq*bbq,vec2(3.1,5.5)));
+    shadow+=.29*lighting*(1.-smoothstep(.72,1.38,length(penumbra*vec2(1.92,2.73))));
+    base*=1.-shadow*hasGrill;
+    base*=1.-.49*exp(-dot(clearing,clearing)*1.62);
+    vec2 canvas=abs(clearing+vec2(2.5,0.))-vec2(1.51,1.24);
+    base*=.62+.38*smoothstep(-.05,.34,max(canvas.x,canvas.y));
+    vec2 stump=clearing-vec2(1.13,2.52);
+    base*=1.-.46*exp(-dot(stump,stump)*12.);
+   }
   }else if(mat>1.5&&mat<2.5){
    float warp=field(p*vec2(1.5,10.))+.4*field(p*vec2(.52,22.));
    vec2 wood=vec2(p.x*3.,p.y*75.+warp*2.);
@@ -359,6 +417,69 @@ void main(){
    c=mix(granite*(wc*1.57+.14),moss,.34*length(moss))*ambient*diffuse*(.88+.32*grit)*(1.-wet*.34);
    c+=.25*wet*pow(max(0.,dot(n,normalize(sun+v))),34.)*lighting;
   }
+  if(mat>42.5&&mat<43.5){
+   vec2 coord=abs(n.x)>.75?wp.zy:wp.xy;
+   if(abs(n.y)>.83)coord=wp.xz;
+   vec2 cell=coord/vec2(3.125,1.32);
+   float pebble=field(coord*89.),stone=relief(surfaceTex(2.,coord*.276));
+   vec2 edges=abs(fract(cell+.5)-.5)*vec2(3.125,1.32);
+   float seam=(1.-smoothstep(.003,.016+dist*.00047,min(edges.x,edges.y)))*(.61+.38*pebble);
+   float pits=length((fract(cell*vec2(4.,2.))-.5)*vec2(.78,.66));
+   float ties=(1.-smoothstep(.012,.036,pits))*(1.-smoothstep(14.,42.,dist));
+   float coarse=field(coord*vec2(.85,.49));
+   float scale=field(coord*vec2(6.7,.67));
+   float stripe=field(coord*vec2(31.,1.27)+scale*.7);
+   float runoff=smoothstep(.35,.82,scale*.54+.24*stripe+.36*coarse+.067*(wp.y-3.));
+   float veins=smoothstep(.71,.95,.43*stripe+.54*scale+.117*pebble);
+   float splash=1.-smoothstep(.06,.89,wp.y-.58*scale-.24*pebble);
+   float moss=1.-smoothstep(.23,.66,wp.y-.23*stripe-.2*coarse);
+   float occl=1.-.54*exp(-abs(wp.y-5.01)*4.6)*step(wp.z,damZ+1.24);
+   float wet=max(splash,.7*climate.x);
+   float aggregate=.67+.42*stone+.18*pebble+.16*coarse+.083*field(floor(cell)+.5);
+   vec3 tint=mix(wc,vec3(.16,.211,.116),.73*moss);
+   tint=mix(tint,vec3(.238,.222,.17),runoff*.57);
+   tint+=vec3(.12,.115,.103)*veins;
+   c=tint*ambient*(diffuse+.091)*aggregate*occl*(1.-.23*seam-.55*ties)*(1.-wet*.34);
+   c+=.072*wet*pow(1.-abs(dot(n,v)),2.)*ambient;
+  }
+  if(mat>43.5&&mat<44.5){
+   vec2 f=vec2(wp.x+wp.z*.63,wp.y);
+   float grit=field(f*65.);
+   float rust=smoothstep(.66,.93,field(f*vec2(6.,1.2))*.51+field(f*17.)*.35+.23*grit);
+   float spec=pow(max(0.,dot(n,normalize(sun+v))),42.);
+   vec3 steel=mix(wc,vec3(.44,.232,.119),rust*.66);
+   c=ambient*(steel*(diffuse+.14)*(.82+.24*grit+.18*field(f*3.))+.086*pow(1.-abs(dot(n,v)),2.)+.38*lighting*spec);
+   c*=.64+.36*smoothstep(.21,1.46,wp.y);
+  }
+  if(mat>44.5&&mat<45.5){
+   float fall=wc.r,side=wc.g,travel=fall*4.1-clock*(wp.x>6.&&wp.x<10.3?6.37:7.01);
+   float chaos=field(vec2(wp.x*6.3,travel*2.38))-.5;
+   float u=wp.x+sign(side-.5)*.49*(1.-wc.b)+.037*sin(11.*side+travel)+.029*sin(wp.x*7.7+travel*1.7)+.143*chaos*fall;
+   float a=field(vec2(u*5.1,travel));
+   float b=field(vec2(u*17.3,1.73*travel)+a*.88);
+   float thread=field(vec2(u*51.7,3.24*travel)+b);
+   float bubbles=field(vec2(u*101.,travel*17.8));
+   float foamBits=field(vec2(u*26.,travel*9.)+b*2.);
+   float oxygen=smoothstep(.07,.96,.31*a+.34*b+.19*thread+.17*foamBits+fall*.51-.29);
+   float ends=smoothstep(.375,.52,abs(side-.5));
+   if(abs(side-.5)>.498&&wc.b<.64*fall&&bubbles+.28*foamBits<.16+.29*fall)discard;
+   float rim=pow(1.-abs(dot(n,v)),3.);
+   vec3 tint=mix(vec3(.084,.204,.221),vec3(.525,.693,.729),.8*oxygen+.17*rim);
+   float froth=smoothstep(.32,.93,oxygen*.54+.24*thread+.12*ends+.2*bubbles+.19*foamBits-.119);
+   tint=mix(tint,vec3(.92,.983,1.),froth);
+   float lip=.46+.54*smoothstep(.025,.27,fall);
+   c=tint*ambient*lip*(.73+.24*thread+.16*bubbles)*(.72+.28*wc.b);
+   c+=.24*lighting*pow(thread,7.)*(.46+.54*rim);
+  }
+  if(mat>45.5&&mat<46.5){
+   vec2 f=wp.xz*vec2(5.8,4.9)-vec2(.42,5.)*clock;
+   float boil=field(f+field(f*.55)*1.24);
+   float air=field(f*3.9+boil*3.41);
+   float bubbles=field(f*13.8);
+   float froth=smoothstep(.13,.74,.32*boil+.26*air+.22*bubbles+.38*wc.r);
+   c=mix(vec3(.184,.433,.472),vec3(.94,.99,1.),froth)*ambient*(.62+.23*boil+.19*air+.13*bubbles);
+  }
+  if(mat>46.5&&mat<47.5)c=vec3(.87,.971,1.)*ambient*(.72+.35*wc.g);
   if(mat>37.5&&mat<38.5){
    vec3 cloth=surfaceTex(6.,roots*3.4);
    float thread=field(roots*vec2(210.,650.));
@@ -466,6 +587,7 @@ void main(){
   float transparency=smoothstep(.748,.995,wn.y)*smoothstep(.04,.64,v.y);
   float nearby=(1.-smoothstep(4.,15.,dist))*smoothstep(.055,.34,v.y);
   alpha=seasonal.y>2.5?1.:1.-max(.68*transparency,.52*nearby*(1.-.37*weather.y));
+  if(damZ<-.5&&seasonal.y<2.5)alpha=mix(alpha,1.,(1.-smoothstep(4.,11.,wp.z-damZ))*(1.-smoothstep(7.,11.,abs(wp.x-8.1))));
  }
  gl_FragColor=vec4(finishColor(c),alpha);
 }`;
